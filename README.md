@@ -29,6 +29,13 @@ firebase functions:secrets:set GEMINI_API_KEY --project homolog
 
 Depois publique as Functions (`deploy:functions:homolog` ou o `deploy.ps1`). Sem a chave, as telas mostram "A IA ainda não está configurada".
 
+## Conector do Claude
+1. Crie `apps/functions/.env.no-strova-app` (fora do Git) com `MCP_UID_PERMITIDO=<seu UID>` (Firebase Console > Authentication > coluna "User UID").
+2. Faça o deploy das **functions primeiro** e depois do hosting (os rewrites apontam para a function `mcp`).
+3. No Claude: Configurações > Conectores > adicionar conector personalizado com `https://no-strova-app.web.app/mcp` e autorize.
+
+Detalhes e regras em `docs/dominio.md` ("Conector do Claude").
+
 ## Ambientes
 
 Copie `.env.homolog.example` para `.env.homolog` e `.env.production.example` para `.env.production` e preencha com a configuração do app web de cada projeto Firebase. Ajuste os IDs em `.firebaserc`. Scripts: `build:homolog`, `build:prod`, `deploy:hosting:*`, `deploy:functions:*`, `deploy:rules:*`.

@@ -1,5 +1,7 @@
 import { registerSW } from 'virtual:pwa-register';
+import { CAMINHO_DE_CONEXAO } from './application/conectorClaude.js';
 import { aoMudarSessao, iniciarSessao } from './application/sessao.js';
+import { render as renderConectarClaude } from './modules/conta/conectarClaude.view.js';
 import { render as renderAuth } from './modules/auth/auth.view.js';
 import { render as renderCompletar } from './modules/auth/completar.view.js';
 import { renderBloqueado, renderCarregando, renderErro, renderPendente } from './modules/auth/status.view.js';
@@ -35,7 +37,7 @@ const TELAS = {
   pendente: renderPendente,
   bloqueado: renderBloqueado,
   erro: renderErro,
-  ativo: renderShell,
+  ativo: window.location.pathname === CAMINHO_DE_CONEXAO ? renderConectarClaude : renderShell,
 };
 
 const raiz = document.getElementById('app');

@@ -242,6 +242,9 @@ const COLECOES_DO_USUARIO = [
   "calibracoes",
   "iaRascunhos",
   "iaUso",
+  "mcpPedidos",
+  "mcpTokens",
+  "mcpPropostas",
 ];
 
 /**

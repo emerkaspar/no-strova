@@ -1,4 +1,5 @@
 import { lerAvatar, PERSONAGENS } from '@no-strova/domain';
+import { desconectarClaude, enderecoDoConector, situacaoDoConector } from '../../application/conectorClaude.js';
 import { alterarSenha, aoMudarSessao, contaTemSenha, obterSessao } from '../../application/sessao.js';
 import { removerFoto, salvarDadosPessoais, usarFoto, usarPersonagem } from '../../application/conta.js';
 import { SENHA_MINIMA } from '../../core/constants.js';
@@ -146,6 +147,37 @@ function secaoSenha() {
   return h('section', { class: 'conta-secao', 'aria-labelledby': 'conta-senha-titulo' }, titulo, form);
 }
 
+/** Seção do conector do Claude; só aparece para a conta liberada no servidor. */
+function secaoClaude() {
+  const estado = h('p', { class: 'dica' });
+  const mensagem = areaMensagem();
+  const botao = h('button', { class: 'btn btn-secundario', type: 'button', hidden: true }, 'Desconectar o Claude');
+  const raiz = h(
+    'section',
+    { class: 'conta-secao', 'aria-labelledby': 'conta-claude-titulo', hidden: true },
+    h('h3', { id: 'conta-claude-titulo', class: 'conta-secao-titulo' }, 'Treinador no Claude'),
+    estado,
+    h('p', { class: 'dica' }, `Para conectar: no Claude, abra Configurações > Conectores, adicione um conector personalizado com o endereço ${enderecoDoConector()} e autorize.`),
+    mensagem.el,
+    botao,
+  );
+  const mostrar = (conectado) => {
+    estado.textContent = conectado ? 'Conectado: o Claude lê os seus treinos e grava no plano quando você confirmar.' : 'Não conectado.';
+    botao.hidden = !conectado;
+  };
+  botao.addEventListener('click', async () => {
+    const ok = await confirmar({ titulo: 'Desconectar o Claude?', mensagem: 'Ele perde o acesso aos seus dados. Os treinos já gravados continuam no plano.', tipo: 'aviso', confirmarTexto: 'Desconectar' });
+    if (ok && (await executarComBotao(botao, mensagem, desconectarClaude, 'Desconectando…'))) mostrar(false);
+  });
+  situacaoDoConector()
+    .then(({ permitido, conectado }) => {
+      raiz.hidden = !permitido;
+      mostrar(conectado);
+    })
+    .catch(() => {});
+  return raiz;
+}
+
 /** Abre o editor da conta: foto ou personagem, nome, data de nascimento e senha. */
 export async function abrirConta() {
   let parar = () => {};
@@ -160,7 +192,7 @@ export async function abrirConta() {
           'div',
           { class: 'conta' },
           h('header', { class: 'conta-topo' }, h('h2', { class: 'conta-titulo' }, 'Minha conta'), h('button', { class: 'btn-icone', type: 'button', 'aria-label': 'Fechar', onClick: () => fechar() }, icone('fechar', 20))),
-          h('div', { class: 'conta-corpo' }, avatar.raiz, secaoDados(obterSessao()), secaoSenha()),
+          h('div', { class: 'conta-corpo' }, avatar.raiz, secaoDados(obterSessao()), secaoClaude(), secaoSenha()),
         );
       },
     });

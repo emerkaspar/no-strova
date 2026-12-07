@@ -24,7 +24,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         // /__/ é reservado ao Firebase Hosting; /api/ será de Functions HTTP.
-        navigateFallbackDenylist: [/^\/__\//, /^\/api\//],
+        navigateFallbackDenylist: [/^\/__\//, /^\/api\//, /^\/(mcp|authorize|token|register|revoke)(\/|$|\?)/, /^\/\.well-known\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // push no celular: trata os eventos push e notificationclick (public/push-sw.js)
         importScripts: ['push-sw.js'],

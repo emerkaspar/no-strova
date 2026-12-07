@@ -24,6 +24,9 @@ function callable(nome) {
 }
 
 export const ensureUserProfile = callable('ensureUserProfile');
+export const mcpSituacao = callable('mcpSituacao');
+export const mcpAutorizar = callable('mcpAutorizar');
+export const mcpDesconectar = callable('mcpDesconectar');
 export const listarPendentes = callable('listarPendentes');
 export const aprovarUsuario = callable('aprovarUsuario');
 export const bloquearUsuario = callable('bloquearUsuario');

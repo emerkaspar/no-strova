@@ -44,3 +44,4 @@ export {
   resolverAvisoDeMedidas,
   resolverAvisoDePesagem,
 } from "./modules/notificacoes/notificacoes.functions";
+export { mcp, mcpAutorizar, mcpDesconectar, mcpSituacao } from "./modules/mcp/mcp.functions";

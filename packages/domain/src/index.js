@@ -53,3 +53,4 @@ export * from './iaPlanoAnual.js';
 export * from './notificacoes.js';
 export * from './semanaIa.js';
 export * from './alimentacao.js';
+export * from './conectorClaude.js';

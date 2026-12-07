@@ -2,7 +2,15 @@
   "hosting": {
     "public": "apps/web/dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "rewrites": [
+      { "source": "/mcp", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "/authorize", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "/token", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "/register", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "/revoke", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "/.well-known/**", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
+      { "source": "**", "destination": "/index.html" }
+    ],
     "headers": [
       {
         "source": "/sw.js",
