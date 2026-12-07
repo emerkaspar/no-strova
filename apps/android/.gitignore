@@ -1,0 +1,9 @@
+# a chave de assinatura nunca vai ao Git
+*.keystore
+assinatura.txt
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.idsig

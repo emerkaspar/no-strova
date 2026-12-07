@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.web.nostrova.twa",
+      "sha256_cert_fingerprints": ["24:00:BC:03:C0:1D:73:9F:6A:FB:30:52:DF:52:04:18:00:BA:AE:02:82:7E:C7:BA:FD:6E:EC:7A:2E:FD:58:72"]
+    }
+  }
+]

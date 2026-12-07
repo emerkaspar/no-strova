@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": "apps/web/dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "ignore": ["firebase.json", "**/.env*", "**/.DS_Store", "**/node_modules/**"],
     "rewrites": [
       { "source": "/mcp", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
       { "source": "/authorize", "function": { "functionId": "mcp", "region": "southamerica-east1" } },
