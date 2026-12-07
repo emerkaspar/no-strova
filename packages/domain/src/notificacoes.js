@@ -29,6 +29,7 @@ export const TIPOS_NOTIFICACAO = Object.freeze({
   conquista: { grupo: 'metas', rotulo: 'Conquista atingida', padrao: true },
   recorde: { grupo: 'metas', rotulo: 'Recorde pessoal', padrao: true },
   garminExpirando: { grupo: 'integracoes', rotulo: 'Chave do Garmin expirando', padrao: true },
+  treinosAEnviar: { grupo: 'integracoes', rotulo: 'Treinos esperando envio', padrao: true },
   envioFalhou: { grupo: 'integracoes', rotulo: 'Falha no envio de treinos', padrao: true },
   intervalsChaveInvalida: { grupo: 'integracoes', rotulo: 'Chave do intervals.icu recusada', padrao: true },
   contaAprovada: { grupo: 'conta', rotulo: 'Conta aprovada', padrao: true },
@@ -38,7 +39,7 @@ export const TIPOS_NOTIFICACAO = Object.freeze({
 });
 
 /** Tipos que viram push no celular por padrão (o usuário liga ou desliga cada um em Configuração). */
-export const TIPOS_COM_PUSH_PADRAO = Object.freeze(['treinoHoje', 'semanaIa', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida']);
+export const TIPOS_COM_PUSH_PADRAO = Object.freeze(['treinoHoje', 'semanaIa', 'treinosAEnviar', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida']);
 
 export const PADROES_NOTIFICACAO = Object.freeze({
   intervaloPesoDias: 14,
@@ -157,8 +158,10 @@ export function montarNotificacao(tipo, ctx = {}) {
       const tarde = ctx.periodo === 'tarde';
       return {
         ...base,
-        titulo: tarde ? 'Seu treino de hoje ainda está pendente' : n === 1 ? 'Você tem treino hoje' : `Você tem ${n} treinos hoje`,
-        mensagem: tarde ? 'Ainda dá tempo: nenhuma atividade foi importada hoje.' : ctx.resumo || 'Confira o plano do dia.',
+        titulo: tarde ? 'Ainda dá tempo de treinar' : n === 1 ? 'Hoje é dia de treino' : `Hoje são ${n} treinos`,
+        mensagem: tarde
+          ? 'Se o dia apertou, 30 minutos leves já valem.'
+          : `${ctx.resumo ? `${String(ctx.resumo).replace(/[.\s]+$/, '')}. ` : ''}Aqueça com calma e comece leve.`,
         rota: '#/inicio',
         referencia: `${ctx.data}-${tarde ? 'tarde' : 'manha'}`,
       };
@@ -166,8 +169,8 @@ export function montarNotificacao(tipo, ctx = {}) {
     case 'treinoOntem':
       return {
         ...base,
-        titulo: 'Treino de ontem sem registro',
-        mensagem: 'Foi feito ou pulado? Atualize o status para manter o plano em dia.',
+        titulo: 'E o treino de ontem?',
+        mensagem: 'Marque se fez ou pulou. Sem drama: o importante é o plano refletir a realidade.',
         rota: '#/plano',
         referencia: ctx.data,
       };
@@ -175,22 +178,22 @@ export function montarNotificacao(tipo, ctx = {}) {
       return {
         ...base,
         titulo: 'Como foi o treino?',
-        mensagem: `Registre o feedback da atividade de ${dataBr(ctx.data)}.`,
+        mensagem: `Conte como se sentiu em ${dataBr(ctx.data)}. Isso ajusta os próximos treinos.`,
         rota: `#/atividades/${ctx.atividadeId}`,
         referencia: ctx.atividadeId,
       };
     case 'conflitoTreinos':
       return {
         ...base,
-        titulo: 'Treinos conflitantes no mesmo dia',
-        mensagem: `Há ${ctx.quantidade} treinos planejados para ${dataBr(ctx.data)}. Revise o plano.`,
+        titulo: 'Dia carregado no plano',
+        mensagem: `São ${ctx.quantidade} treinos em ${dataBr(ctx.data)}. Vale redistribuir para render melhor.`,
         rota: '#/plano',
         referencia: ctx.data,
       };
     case 'pesar':
       return {
         ...base,
-        titulo: 'Hora de se pesar',
+        titulo: 'Dia de subir na balança',
         mensagem: ctx.diasDesde == null ? 'Você ainda não registrou nenhuma pesagem.' : `Sua última pesagem foi há ${ctx.diasDesde} ${plural(ctx.diasDesde, 'dia', 'dias')}.`,
         rota: '#/peso',
         referencia: ctx.referencia,
@@ -198,7 +201,7 @@ export function montarNotificacao(tipo, ctx = {}) {
     case 'medidas':
       return {
         ...base,
-        titulo: 'Hora de refazer as medidas',
+        titulo: 'Hora de atualizar as medidas',
         mensagem: ctx.diasDesde == null ? 'Você ainda não registrou medidas do corpo.' : `Suas últimas medidas foram há ${ctx.diasDesde} ${plural(ctx.diasDesde, 'dia', 'dias')}.`,
         rota: '#/peso',
         referencia: ctx.referencia,
@@ -217,7 +220,7 @@ export function montarNotificacao(tipo, ctx = {}) {
     case 'testeLthr':
       return {
         ...base,
-        titulo: 'Hora de refazer o teste de LTHR',
+        titulo: 'Vamos recalibrar suas zonas?',
         mensagem:
           ctx.diasDesde == null
             ? 'Nenhum teste de LTHR registrado ainda. Ele calibra suas zonas de frequência cardíaca.'
@@ -229,7 +232,7 @@ export function montarNotificacao(tipo, ctx = {}) {
       return {
         ...base,
         titulo: `${ctx.nome} ${ctx.dias === 0 ? 'é hoje' : `é ${quando(ctx.dias)}`}`,
-        mensagem: `Prova de ${dataBr(ctx.data)}${ctx.local ? ` em ${ctx.local}` : ''}.`,
+        mensagem: `Prova de ${dataBr(ctx.data)}${ctx.local ? ` em ${ctx.local}` : ''}. ${ctx.dias <= 1 ? 'O trabalho está feito: descanse e confie.' : 'Siga o plano e cuide do sono.'}`,
         rota: '#/plano/provas',
         referencia: `${ctx.provaId}-${ctx.dias}`,
       };
@@ -237,15 +240,15 @@ export function montarNotificacao(tipo, ctx = {}) {
       return {
         ...base,
         titulo: `Prazo da meta ${quando(ctx.dias)}`,
-        mensagem: `${ctx.rotuloMeta} vence em ${dataBr(ctx.dataAlvo)}.`,
+        mensagem: `${ctx.rotuloMeta} vence em ${dataBr(ctx.dataAlvo)}. Veja quanto falta.`,
         rota: '#/progressao',
         referencia: `${ctx.metaId}-${ctx.dias}`,
       };
     case 'conquista':
       return {
         ...base,
-        titulo: 'Objetivo concluído!',
-        mensagem: ctx.descricao || 'Você atingiu uma meta. Veja sua nova conquista.',
+        titulo: 'Meta cumprida!',
+        mensagem: ctx.descricao || 'Constância dá resultado. Veja sua nova conquista.',
         rota: '#/progressao',
         referencia: ctx.conquistaId,
       };
@@ -253,7 +256,7 @@ export function montarNotificacao(tipo, ctx = {}) {
       return {
         ...base,
         titulo: 'Novo recorde pessoal',
-        mensagem: ctx.descricao || 'Você bateu um recorde nesta atividade.',
+        mensagem: ctx.descricao || 'O trabalho está aparecendo.',
         rota: `#/atividades/${ctx.atividadeId}`,
         referencia: `${ctx.atividadeId}-${ctx.chave ?? 'rec'}`,
       };
@@ -264,6 +267,14 @@ export function montarNotificacao(tipo, ctx = {}) {
         mensagem: 'Gere uma nova chave e reconecte para continuar sincronizando.',
         rota: '#/configuracao',
         referencia: `${ctx.expiraEm}-${ctx.dias}`,
+      };
+    case 'treinosAEnviar':
+      return {
+        ...base,
+        titulo: `${ctx.quantidade} ${plural(ctx.quantidade, 'treino esperando', 'treinos esperando')} envio`,
+        mensagem: 'Mande agora e saia com o relógio pronto.',
+        rota: '#/enviar-treinos',
+        referencia: ctx.data,
       };
     case 'envioFalhou':
       return {

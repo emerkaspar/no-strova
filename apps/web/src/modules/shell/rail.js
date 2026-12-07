@@ -60,7 +60,7 @@ function marcaDoLogo() {
  * @param {any} sessao
  * @param {{ aoImportar: (botao: HTMLElement) => void }} opcoes
  */
-export function criarRail(itens, sessao, { aoImportar }) {
+export function criarRail(itens, sessao, { aoImportar, extra = null }) {
   const principais = itens.filter((m) => !m.soIcone);
   const configuracao = itens.find((m) => m.soIcone);
 
@@ -102,7 +102,7 @@ export function criarRail(itens, sessao, { aoImportar }) {
   const el = h(
     'aside',
     { class: 'rail', 'aria-label': 'Navegação lateral' },
-    h('div', { class: 'rail-topo' }, logo, botaoImportar),
+    h('div', { class: 'rail-topo' }, logo, botaoImportar, extra),
     h('nav', { class: 'rail-menu', 'aria-label': 'Principal' }, ...linksPrincipais),
     h(
       'div',

@@ -16,7 +16,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(titulo, {
       body: dados.mensagem || '',
       icon: '/icons/icon-192.png',
-      badge: '/icons/favicon-48.png',
+      badge: '/icons/badge-96.png', // silhueta: o Android só usa o recorte
+      actions: dados.rota === '#/enviar-treinos' ? [{ action: 'enviar', title: 'Enviar agora' }] : [],
       tag: dados.id || undefined, // o mesmo aviso nunca aparece duas vezes
       data: { rota: dados.rota || '#/notificacoes' },
     }),
@@ -25,7 +26,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const rota = (event.notification.data && event.notification.data.rota) || '#/notificacoes';
+  let rota = (event.notification.data && event.notification.data.rota) || '#/notificacoes';
+  // só o botão envia; tocar no aviso abre o plano
+  if (rota === '#/enviar-treinos' && event.action !== 'enviar') rota = '#/plano';
   const destino = new URL('/' + rota, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {

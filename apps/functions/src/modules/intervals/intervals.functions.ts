@@ -1,4 +1,4 @@
-import { diaNoFuso, RECURSOS } from "@no-strova/domain";
+import { diaNoFuso, RECURSOS, type Perfil, temRecurso, usuarioPodeAcessar } from "@no-strova/domain";
 import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
@@ -139,6 +139,30 @@ export const intervalsLthr = onCall({ region: REGIAO, secrets: [GARMIN_CHAVE_CRI
 export const intervalsAtualizarLthr = onCall({ region: REGIAO, secrets: [GARMIN_CHAVE_CRIPTO] }, async (request) => {
   const { uid } = await exigirRecurso(request, RECURSOS.GARMIN);
   return servico.atualizarLthrNoIntervals(uid, servico.validarEsportesDoLthr(lerObjeto(request.data).esportes), GARMIN_CHAVE_CRIPTO.value());
+});
+
+/** Todo dia às 20:00: avisa quem ainda tem treino novo ou alterado sem enviar. */
+export const avisarTreinosAEnviar = onSchedule(
+  { schedule: "every day 20:00", timeZone: "America/Sao_Paulo", region: REGIAO, timeoutSeconds: 540 },
+  async () => {
+    const snap = await db.collection("intervalsConexoes").where("status", "==", "ativa").get();
+    for (const d of snap.docs) {
+      try {
+        const perfil = (await db.doc(`users/${d.id}`).get()).data() as Perfil | undefined;
+        if (!perfil || !usuarioPodeAcessar(perfil) || !temRecurso(perfil, RECURSOS.GARMIN)) continue;
+        const { pendentes } = await servico.pendentesDeEnvio(d.id);
+        if (pendentes > 0) await criarNotificacao(d.id, "treinosAEnviar", { quantidade: pendentes, data: diaNoFuso(Date.now()) });
+      } catch (err) {
+        logger.error("Falha ao avisar treinos a enviar", { uid: d.id, erro: String(err) });
+      }
+    }
+  },
+);
+
+/** Contador do botão "Enviar treinos". */
+export const intervalsPendentes = onCall({ region: REGIAO }, async (request) => {
+  const { uid } = await exigirRecurso(request, RECURSOS.GARMIN);
+  return servico.pendentesDeEnvio(uid);
 });
 
 /**

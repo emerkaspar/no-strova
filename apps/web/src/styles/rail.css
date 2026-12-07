@@ -192,6 +192,18 @@
     cursor: pointer;
   }
 
+  .rail-enviar .rail-importar-circulo {
+    position: relative;
+    background: transparent;
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    box-shadow: none;
+  }
+
+  .rail-enviar:hover .rail-importar-circulo {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+
   .rail-importar-circulo {
     display: grid;
     place-items: center;
@@ -375,7 +387,8 @@
   .topo-logo,
   .topo-faixa,
   .topo-acoes,
-  .btn-importar-topo {
+  .btn-importar-topo,
+  .btn-enviar-topo {
     display: none;
   }
 
@@ -543,4 +556,29 @@
   .importar-aviso {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
+}
+
+/* contador do botão "Enviar treinos" (barra lateral e cabeçalho) */
+.btn-enviar-topo {
+  position: relative;
+}
+
+.enviar-contador {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.enviar-contador[hidden] {
+  display: none;
 }

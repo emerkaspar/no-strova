@@ -18,6 +18,7 @@ import { render as renderRecordes } from '../recordes/recordes.view.js';
 import { abrirWizard, wizardAberto } from '../onboarding/wizard.js';
 import { render as renderTreinos } from '../treinos/treinos.view.js';
 import { criarCabecalho } from './cabecalho.js';
+import { criarEnviarTreinos } from './enviarTreinos.js';
 import { criarMenuImportar } from './importarMenu.js';
 import { criarRail } from './rail.js';
 
@@ -81,8 +82,9 @@ let wizardJaOferecido = false;
 export function render(raiz, sessao) {
   const menuImportar = criarMenuImportar();
   const aoImportar = (botao) => menuImportar.abrir(botao);
-  const cabecalho = criarCabecalho(sessao, MENU, { aoImportar });
-  const rail = criarRail(MENU, sessao, { aoImportar });
+  const envio = criarEnviarTreinos(sessao);
+  const cabecalho = criarCabecalho(sessao, MENU, { aoImportar, extra: envio.botaoTopo });
+  const rail = criarRail(MENU, sessao, { aoImportar, extra: envio.botaoRail });
   const saida = h('main', { class: 'container conteudo' });
   const faixa = h(
     'div',
@@ -138,6 +140,11 @@ export function render(raiz, sessao) {
   function desenharRota(evento) {
     destruirRota?.();
     if (evento) cabecalho.novaFrase(); // frase nova só ao trocar de página (a primeira já veio sorteada com o cabeçalho)
+    // "Enviar agora" (notificação): envia e fica no Plano
+    if (window.location.hash === '#/enviar-treinos') {
+      window.history.replaceState(null, '', '#/plano');
+      envio.enviar();
+    }
     const rota = resolverRota(window.location.hash, sessao.admin);
     cabecalho.marcarAtivo(rota.menu);
     rail.marcarAtivo(rota.menu);
@@ -151,7 +158,7 @@ export function render(raiz, sessao) {
   // desktop: barra lateral fixa + corpo com a margem da largura dela; celular: só o corpo (a barra lateral some no CSS)
   const corpo = h('div', { class: 'app-corpo' }, cabecalho.topo, faixa, saida, cabecalho.abas);
   const casca = h('div', { class: 'app-shell' }, rail.el, corpo);
-  raiz.replaceChildren(casca, menuImportar.fundo, menuImportar.el, menuImportar.avisoEl);
+  raiz.replaceChildren(casca, menuImportar.fundo, menuImportar.el, menuImportar.avisoEl, envio.avisoEl);
   rail.ligar(casca);
 
   window.addEventListener('hashchange', desenharRota);
@@ -162,6 +169,7 @@ export function render(raiz, sessao) {
     cabecalho.destruir();
     rail.destruir();
     menuImportar.fechar(false);
+    envio.destruir();
     cancelarPerfil.forEach((fn) => fn());
     definirNaoLidas(0);
     destruirRota?.();

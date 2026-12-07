@@ -69,6 +69,11 @@ export function assinaturaDoTreino(treino: TreinoPlano): string {
   return createHash("sha256").update(JSON.stringify(treino)).digest("hex").slice(0, 16);
 }
 
+/** Treinos que ainda não estão no intervals.icu como estão aqui: nunca enviados ou alterados depois do envio. */
+export function treinosPendentes(treinos: TreinoPlano[], registros: Map<string, RegistroEnvio>): TreinoPlano[] {
+  return treinos.filter((t) => registros.get(t.id)?.assinatura !== assinaturaDoTreino(t));
+}
+
 /** Mensagem curta e segura (sem dados da requisição) para mostrar ao usuário. */
 export function motivoDaFalha(erro: unknown): string {
   if (erro instanceof IntervalsErroApi) {

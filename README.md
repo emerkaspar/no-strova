@@ -33,6 +33,7 @@ Depois publique as Functions (`deploy:functions:homolog` ou o `deploy.ps1`). Sem
 `apps/android` é um TWA: abre o site publicado em tela cheia, com as notificações em nome do app. Mudanças no site valem sem gerar APK novo.
 
 - Gerar: em `apps/android`, `./gradlew assembleRelease` e assinar `app/build/outputs/apk/release/app-release-unsigned.apk` com o `apksigner` (chave `nostrova.keystore`, senha em `assinatura.txt`). Para atualizar o app instalado, aumente `versionCode` em `app/build.gradle`.
+- Sons das notificações (só no APK), em `app/src/main/res/raw` e escolhidos em `DelegationService.java`: largada (treino do dia e semana da IA), apito (treino pendente), catraca (envio de treinos), batimento (sono e sobrecarga), pódio (recordes e metas) e campainha (demais). Ao trocar um som, troque o id do canal.
 - `nostrova.keystore` e `assinatura.txt` ficam fora do Git: guarde uma cópia.
 - `apps/web/public/.well-known/assetlinks.json` liga o APK ao site; precisa estar publicado.
 - Push exige `VITE_FIREBASE_VAPID_KEY` no `.env` do ambiente.

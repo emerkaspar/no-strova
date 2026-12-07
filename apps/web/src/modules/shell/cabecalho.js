@@ -69,7 +69,7 @@ function criarFrase() {
  * @param {Array<{ caminho: string, rotulo: string, icone: string }>} itens
  * @param {{ aoImportar: (botao: HTMLElement) => void }} opcoes
  */
-export function criarCabecalho(sessao, itens, { aoImportar }) {
+export function criarCabecalho(sessao, itens, { aoImportar, extra = null }) {
   // --- saudação e data (fuso de São Paulo) ---
   const saudacao = `${saudacaoDaHora(horaNoFuso())}, ${primeiroNome(sessao)}`;
   const frase = criarFrase();
@@ -110,7 +110,7 @@ export function criarCabecalho(sessao, itens, { aoImportar }) {
       'div',
       { class: 'container topo-wrap' },
       // grade de 2 linhas: logo e faixa nas duas; data e saudação, menu e ações na 1ª; a frase na 2ª (ver layout.css)
-      h('div', { class: 'topo-card' }, logoLink, faixa, titulo, h('div', { class: 'topo-acoes' }, importar, sinoAcao.el, temaAcao.el, contaAcao.el), frase.el),
+      h('div', { class: 'topo-card' }, logoLink, faixa, titulo, h('div', { class: 'topo-acoes' }, importar, extra, sinoAcao.el, temaAcao.el, contaAcao.el), frase.el),
     ),
   );
 

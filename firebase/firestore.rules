@@ -265,7 +265,7 @@ service cloud.firestore {
 
     function tiposNotificacaoValidos(t) {
       return t is map
-        && t.keys().hasOnly(['treinoHoje', 'treinoOntem', 'comoFoi', 'conflitoTreinos', 'pesar', 'medidas', 'testeLthr', 'provaChegando', 'prazoMeta', 'conquista', 'recorde', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida', 'contaAprovada', 'aguardandoAprovacao', 'rascunhoIa', 'semanaIa', 'sonoCarga'])
+        && t.keys().hasOnly(['treinoHoje', 'treinoOntem', 'comoFoi', 'conflitoTreinos', 'pesar', 'medidas', 'testeLthr', 'provaChegando', 'prazoMeta', 'conquista', 'recorde', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida', 'contaAprovada', 'aguardandoAprovacao', 'rascunhoIa', 'semanaIa', 'sonoCarga', 'treinosAEnviar'])
         && tipoNotifOk(t, 'treinoHoje')
         && tipoNotifOk(t, 'treinoOntem')
         && tipoNotifOk(t, 'comoFoi')
@@ -284,7 +284,8 @@ service cloud.firestore {
         && tipoNotifOk(t, 'aguardandoAprovacao')
         && tipoNotifOk(t, 'rascunhoIa')
         && tipoNotifOk(t, 'semanaIa')
-        && tipoNotifOk(t, 'sonoCarga');
+        && tipoNotifOk(t, 'sonoCarga')
+        && tipoNotifOk(t, 'treinosAEnviar');
     }
 
     // Medidas corporais (fita métrica): um registro por dia (id uid_yyyymmdd). Cada medida é opcional, de 10 a 250 cm.

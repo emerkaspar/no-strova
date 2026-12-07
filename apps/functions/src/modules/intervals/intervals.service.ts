@@ -22,7 +22,7 @@ import {
   obterLthr,
   type Requisitor,
 } from "./intervals.cliente";
-import { enviarTreinos, motivoDaFalha, type RegistroEnvio, type ResultadoEnvio, type TreinoPlano } from "./intervals.envio";
+import { enviarTreinos, motivoDaFalha, treinosPendentes, type RegistroEnvio, type ResultadoEnvio, type TreinoPlano } from "./intervals.envio";
 
 /** Máximo de dias do período e de treinos por envio. */
 export const MAXIMO_DIAS = 62;
@@ -471,6 +471,34 @@ export async function enviarPlanoAutomatico(uid: string, segredo: string, requis
   }
   await docConexao(uid).set({ ultimoEnvioEm: FieldValue.serverTimestamp(), ultimaTentativaEnvio: FieldValue.serverTimestamp() }, { merge: true });
   return { enviados: resposta.enviados, atualizados: resposta.atualizados, falhas: resposta.falhas };
+}
+
+/**
+ * Quantos treinos de hoje em diante ainda não foram enviados (ou mudaram depois do envio). `ate` é o período que o botão
+ * "Enviar treinos" deve mandar: respeita o limite de dias e de treinos por envio.
+ */
+export async function pendentesDeEnvio(uid: string): Promise<{ conectado: boolean; pendentes: number; de: string; ate: string }> {
+  const de = diaNoFuso(Date.now());
+  const limite = somarDias(de, MAXIMO_DIAS - 1);
+  if (typeof (await docChave(uid).get()).get("chaveCifrada") !== "string") return { conectado: false, pendentes: 0, de, ate: limite };
+  const [treinosSnap, configs] = await Promise.all([
+    db.collection("treinosPlanejados").where("userId", "==", uid).where("data", ">=", de).where("data", "<=", limite).get(),
+    carregarConfigs(uid),
+  ]);
+  const { plano } = montarPlanoParaExportar(treinosSnap.docs.map((d) => ({ id: d.id, ...d.data() })), { configs, de, ate: limite });
+  const todos = plano.treinos as TreinoPlano[];
+  const doPlano = todos.slice(0, MAXIMO_TREINOS);
+  // período cortado no dia anterior ao primeiro treino que não cabe no envio
+  const ate = todos.length > MAXIMO_TREINOS ? somarDias(todos[MAXIMO_TREINOS].data, -1) : limite;
+  if (doPlano.length === 0) return { conectado: true, pendentes: 0, de, ate };
+
+  const snaps = await db.getAll(...doPlano.map((t) => docRegistro(uid, t.id)));
+  const registros = new Map<string, RegistroEnvio>();
+  snaps.forEach((snap, i) => {
+    const r = snap.data();
+    if (r) registros.set(doPlano[i].id, { eventoId: String(r.eventoId), assinatura: String(r.assinatura) });
+  });
+  return { conectado: true, pendentes: treinosPendentes(doPlano.filter((t) => t.data <= ate), registros).length, de, ate };
 }
 
 /** Envia ao intervals.icu os treinos planejados do período (que o intervals.icu repassa ao Garmin Connect). */
