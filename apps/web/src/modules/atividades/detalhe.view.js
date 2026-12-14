@@ -1,4 +1,4 @@
-import { calcularHrss, condicaoDoClima, iconeDoClima, configVigenteEm, zonasPendentes, MEDALHAS, textoDaJanela, esforcosDoEsporte, melhorTempoNaDistancia, pontosDeDistanciaDoTrecho, resumirTrecho, tempoPorZonaDeFc, VERSAO_DO_DETALHE, VERSAO_DOS_ESFORCOS } from '@no-strova/domain';
+import { calcularHrss, condicaoDoClima, iconeDoClima, configVigenteEm, zonasPendentes, MEDALHAS, textoDaJanela, esforcosDoEsporte, melhorTempoNaDistancia, pontosDeDistanciaDoTrecho, resumirTrecho, tempoPorZonaDeFc, velocidadeMediaMs, VERSAO_DO_DETALHE, VERSAO_DOS_ESFORCOS } from '@no-strova/domain';
 import { calcularMelhoresEsforcos, excluirAtividade, obterUrlArquivo, renomearAtividade } from '../../core/functions.js';
 import { lerAtividade, lerSerieDetalhe, lerSerieFc, lerVoltas } from '../../infrastructure/atividadesRepo.js';
 import { lerConfig, lerConfigs } from '../../infrastructure/configsRepo.js';
@@ -265,6 +265,22 @@ function indicadoresDeClima(a) {
   ].filter(Boolean);
 }
 
+/** Média e máxima da atividade: em km/h ou, na corrida, como ritmo (min/km). */
+function indicadoresDeVelocidade(a) {
+  const corrida = a.esporte === 'corrida';
+  const texto = (kmh) => {
+    if (!(kmh > 0)) return '—';
+    if (!corrida) return `${formatarNumero(kmh, 1)} km/h`;
+    const s = Math.round(3600 / kmh);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} /km`;
+  };
+  const media = velocidadeMediaMs(a);
+  return [
+    cartaoIndicador(corrida ? 'Ritmo médio' : 'Vel. média', texto(media ? media * 3.6 : null), null, 'cronometro'),
+    cartaoIndicador(corrida ? 'Ritmo máximo' : 'Vel. máxima', texto(a.velocidadeMaxKmh), null, 'atividades'),
+  ];
+}
+
 /** Cartão compacto de indicador (o mesmo dos recordes): ícone, rótulo, valor grande e, se houver, uma nota no rodapé. */
 function cartaoIndicador(rotulo, valor, nota, nomeIcone = 'atividades') {
   return h(
@@ -373,8 +389,9 @@ export function render(raiz, sessao, { id }) {
       const faltaEsforcos = a.origem === 'arquivo' && a.melhoresEsforcosEm !== VERSAO_DOS_ESFORCOS && a.distanciaM >= 1000;
       const faltaDetalhe = a.origem === 'arquivo' && !!a.arquivoPath && a.detalheEm !== VERSAO_DO_DETALHE;
       const faltaZonas = zonasPendentes(a);
+      const faltaVelocidade = a.origem === 'arquivo' && !!a.arquivoPath && a.velocidadeMaxKmh === undefined;
       desenhar(a, serie, detalhe, { calculando: faltaEsforcos, carregandoDetalhe: faltaDetalhe });
-      if (faltaEsforcos || faltaDetalhe || faltaZonas) {
+      if (faltaEsforcos || faltaDetalhe || faltaZonas || faltaVelocidade) {
         // atividade importada antes desses recursos: o servidor relê o arquivo e a tela é redesenhada com os dados novos
         try {
           await calcularMelhoresEsforcos({ atividadeId: id });
@@ -528,6 +545,7 @@ export function render(raiz, sessao, { id }) {
         cartaoIndicador('Distância', formatarDistancia(a.distanciaM), null, 'distancia'),
         cartaoIndicador('Duração', formatarDuracao(a.duracaoS), null, 'duracao'),
         cartaoIndicador('Em movimento', formatarDuracao(a.tempoMovimentoS), null, 'duracao'),
+        ...indicadoresDeVelocidade(a),
         cartaoIndicador('Subida', a.altimetriaM === null || a.altimetriaM === undefined ? '—' : `${formatarNumero(a.altimetriaM)} m`, null, 'elevacao'),
         cartaoIndicador('FC média', a.fcMedia ? `${a.fcMedia} bpm` : '—', a.zona ? `Zona informada: ${a.zona}` : null, 'fc'),
         cartaoIndicador('FC máxima', a.fcMax ? `${a.fcMax} bpm` : '—', null, 'fc'),
