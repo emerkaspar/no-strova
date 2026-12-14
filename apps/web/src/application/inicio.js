@@ -40,7 +40,7 @@ export function destaqueDoInicio(serie, { semHrss = false } = {}) {
   if (serie.length === 0) {
     return semHrss
       ? { tipo: 'vazio', rotulo: 'Hoje', titulo: 'Falta a FC', texto: 'Cadastre a sua FC máxima, de repouso e o LTHR para ver a sua forma.', cta: { rotulo: 'Configurar FC', href: '#/configuracao' } }
-      : { tipo: 'vazio', rotulo: 'Hoje', titulo: 'Vamos começar', texto: 'Importe um treino ou registre um pedal para ver a sua forma.', cta: { rotulo: 'Importar arquivo', acao: 'importar' } };
+      : { tipo: 'vazio', rotulo: 'Hoje', titulo: 'Vamos começar', texto: 'Sincronize um treino ou registre um pedal para ver a sua forma.', cta: { rotulo: 'Enviar arquivo', acao: 'importar' } };
   }
 
   const hoje = serie[serie.length - 1];

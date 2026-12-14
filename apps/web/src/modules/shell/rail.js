@@ -52,7 +52,7 @@ function marcaDoLogo() {
 
 /**
  * Barra lateral do desktop (>= 768 px), "integrada ao fundo" (sem fundo próprio, borda ou sombra). De cima para baixo: logo
- * (ícone + nome), botão Importar, os itens do menu principal e, no rodapé, a pílula com Avisos, Tema e Config., o Perfil
+ * (ícone + nome), botão Sincronizar, os itens do menu principal e, no rodapé, a pílula com Avisos, Tema e Config., o Perfil
  * (avatar com o menu da conta) e o botão de recolher. Dois estados: expandida (96 px, ícone + rótulo) e recolhida (64 px, só
  * ícones, com o nome numa dica escura ao passar o mouse ou focar). O estado persiste no localStorage. No celular ela não
  * aparece (CSS): lá valem a barra de abas e o cabeçalho.
@@ -83,10 +83,10 @@ export function criarRail(itens, sessao, { aoImportar, extra = null }) {
 
   const botaoImportar = h(
     'button',
-    { class: 'rail-importar', type: 'button', 'aria-label': 'Importar atividades', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
-    h('span', { class: 'rail-importar-circulo' }, icone('importar', 22)),
-    h('span', { class: 'rail-rotulo' }, 'Importar'),
-    h('span', { class: 'rail-dica', role: 'tooltip' }, 'Importar'),
+    { class: 'rail-importar', type: 'button', 'aria-label': 'Sincronizar atividades', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+    h('span', { class: 'rail-importar-circulo' }, icone('atualizar', 22)),
+    h('span', { class: 'rail-rotulo' }, 'Sincronizar'),
+    h('span', { class: 'rail-dica', role: 'tooltip' }, 'Sincronizar'),
   );
   botaoImportar.addEventListener('click', () => aoImportar(botaoImportar));
 

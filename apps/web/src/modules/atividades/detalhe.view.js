@@ -587,6 +587,7 @@ export function render(raiz, sessao, { id }) {
           a.testeLthr = r.testeLthr || undefined;
           a.trajetoId = r.trajeto?.id ?? undefined;
           a.equipamentoId = r.equipamentoId ?? null;
+          a.modalidade = r.modalidade ?? null;
           nomeDoTrajeto = r.trajeto?.nome ?? null;
           if (ativa) desenhar(a, serie, detalhe, { calculando, carregandoDetalhe });
         }, { trajetoNome: nomeDoTrajeto, equipamentoNome: nomeDoEquipamento(a.equipamentoId) }),

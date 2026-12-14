@@ -308,7 +308,7 @@ export async function sincronizarAtividades(
       }
       caminho = caminhoDoArquivo(uid, atividadeId, arquivo.extensao);
       await getStorage().bucket().file(caminho).save(arquivo.conteudo, { resumable: false, contentType: "application/octet-stream" });
-      const pedido: PedidoArquivo = { atividadeId, extensao: arquivo.extensao, esporte: null, zona: null, fonte: FONTE_INTERVALS };
+      const pedido: PedidoArquivo = { atividadeId, extensao: arquivo.extensao, esporte: null, zona: null, fonte: FONTE_INTERVALS, tipoExterno: item.tipo };
       const r = await processarArquivo(uid, dataNascimento, pedido);
       if (r.jaExistia) resultado.jaExistiam += 1;
       else {

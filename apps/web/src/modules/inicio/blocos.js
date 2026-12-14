@@ -362,7 +362,7 @@ export function blocoAtividades({ atividades, carregou }) {
       'section',
       { class: 'card bloco-atividades' },
       topo,
-      estadoVazio(carregou ? 'Nenhuma atividade ainda.' : 'Carregando…', carregou ? { href: '#/atividades', rotulo: 'Importar arquivo' } : null),
+      estadoVazio(carregou ? 'Nenhuma atividade ainda.' : 'Carregando…', carregou ? { href: '#/atividades', rotulo: 'Enviar arquivo' } : null),
     );
   }
   const linhas = atividades.map((a) =>

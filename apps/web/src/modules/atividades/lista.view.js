@@ -581,7 +581,7 @@ export function render(raiz, sessao) {
           { class: 'linha-botoes' },
           botaoIntervals,
           botaoGarmin,
-          h('button', { class: 'btn', type: 'button', onClick: () => mostrarPainel('importar', abrirImportar) }, 'Importar arquivo'),
+          h('button', { class: 'btn', type: 'button', onClick: () => mostrarPainel('importar', abrirImportar) }, 'Enviar arquivo'),
           h('button', { class: 'btn btn-secundario', type: 'button', onClick: () => mostrarPainel('manual', abrirManual) }, 'Registrar manualmente'),
         ),
       }),

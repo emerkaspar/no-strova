@@ -9,6 +9,9 @@ import {
   LIMITES_TRAJETO,
   esporteDoArquivo,
   melhoresEsforcos,
+  modalidadeDoArquivo,
+  modalidadePrincipal,
+  modalidadeValida,
   reduzirSerieDetalhe,
   reduzirSerieFc,
   resumirAmostras,
@@ -68,6 +71,21 @@ export async function carregarConfigs(uid: string): Promise<ConfigAtleta[]> {
   return configs;
 }
 
+type Principais = Record<string, string> | undefined;
+
+async function modalidadesPrincipais(uid: string): Promise<Principais> {
+  return (await db.doc(`preferencias/${uid}`).get()).get("modalidadesPrincipais") as Principais;
+}
+
+/** Modalidade de uma atividade: a escolhida, a que o arquivo indica ou a principal do usuário, nessa ordem. */
+function definirModalidade(esporte: string, principais: Principais, escolhida: unknown, pistas: Array<string | null | undefined> = []) {
+  if (typeof escolhida === "string" && modalidadeValida(escolhida, esporte)) return { modalidade: escolhida, modalidadeOrigem: "informada" };
+  const doArquivo = modalidadeDoArquivo(esporte, pistas);
+  if (doArquivo) return { modalidade: doArquivo, modalidadeOrigem: "arquivo" };
+  const principal = modalidadePrincipal(principais, esporte);
+  return { modalidade: principal, modalidadeOrigem: principal ? "principal" : null };
+}
+
 async function exigirCotaDiaria(uid: string): Promise<void> {
   const inicioDoDia = Timestamp.fromDate(new Date(`${diaNoFuso(Date.now())}T00:00:00-03:00`));
   const agregado = await db
@@ -115,6 +133,10 @@ export interface PedidoArquivo {
   zona: string | null;
   /** Indefinido: aplica o equipamento padrão do esporte; `null`: nenhum. */
   equipamentoId?: unknown;
+  /** Indefinido: detectar pelo arquivo (ou usar a principal). */
+  modalidade?: unknown;
+  /** Tipo informado pelo serviço de origem ("GravelRide"), pista para a modalidade. */
+  tipoExterno?: string;
   /** Origem externa do arquivo (sincronização); ela tem limite próprio e não consome a cota diária. */
   fonte?: FonteExterna;
 }
@@ -126,6 +148,7 @@ export function lerPedidoArquivo(dados: Record<string, unknown>, extensao: Exten
     esporte: esporteOpcional(dados.esporte),
     zona: zonaOpcional(dados.zona),
     equipamentoId: dados.equipamentoId,
+    modalidade: dados.modalidade,
   };
 }
 
@@ -233,7 +256,12 @@ export async function processarArquivo(
     caloriasInformadas: null,
   });
 
-  const equipamento = await equipamentoParaAtividadeNova(uid, esporte, data, pedido.equipamentoId);
+  const modalidade = definirModalidade(esporte, await modalidadesPrincipais(uid), pedido.modalidade, [
+    lido.subEsporteArquivo,
+    lido.esporteArquivo,
+    pedido.tipoExterno,
+  ]);
+  const equipamento = await equipamentoParaAtividadeNova(uid, esporte, data, pedido.equipamentoId, modalidade.modalidade);
   const detalhe = reduzirSerieDetalhe(lido.amostras);
   const clima = await climaDaAtividade(lido.amostras, lido.inicioMs, resumo.duracaoS);
   const lote = db.batch();
@@ -256,6 +284,7 @@ export async function processarArquivo(
     zona,
     ...calorias,
     ...estresse,
+    ...modalidade,
     equipamentoId: equipamento.equipamentoId,
     arquivoPath: arquivo.name,
     extensao: pedido.extensao,
@@ -312,7 +341,8 @@ export async function criarManual(
     caloriasInformadas: v.calorias,
   });
 
-  const equipamento = await equipamentoParaAtividadeNova(uid, v.esporte, v.data, entrada.equipamentoId);
+  const modalidade = definirModalidade(v.esporte, await modalidadesPrincipais(uid), entrada.modalidade);
+  const equipamento = await equipamentoParaAtividadeNova(uid, v.esporte, v.data, entrada.equipamentoId, modalidade.modalidade);
   const ref = db.collection("atividades").doc();
   await ref.create({
     userId: uid,
@@ -329,6 +359,7 @@ export async function criarManual(
     zona: v.zona,
     ...calorias,
     ...estresse,
+    ...modalidade,
     equipamentoId: equipamento.equipamentoId,
     arquivoPath: null,
     extensao: null,
@@ -450,6 +481,7 @@ export interface EdicaoSalva {
   testeLthr: boolean;
   trajeto: { id: string; nome: string } | null;
   equipamentoId: string | null;
+  modalidade: string | null;
 }
 
 /**
@@ -523,12 +555,25 @@ export async function salvarEdicaoDaAtividade(uid: string, atividadeId: string, 
       alteracoes.trajetoVoltas = FieldValue.delete();
     }
   }
+  const trocouDeEsporte = "esporte" in dados && esporte !== snap.get("esporte");
+  let modalidade = (snap.get("modalidade") as string | null | undefined) ?? null;
+  if ("modalidade" in dados) {
+    if (dados.modalidade !== null && !(typeof dados.modalidade === "string" && modalidadeValida(dados.modalidade, esporte))) {
+      throw new HttpsError("invalid-argument", "Modalidade inválida para este esporte.");
+    }
+    modalidade = dados.modalidade as string | null;
+    Object.assign(alteracoes, { modalidade, modalidadeOrigem: modalidade ? "informada" : null });
+  } else if (trocouDeEsporte) {
+    const nova = definirModalidade(esporte, await modalidadesPrincipais(uid), undefined);
+    modalidade = nova.modalidade;
+    Object.assign(alteracoes, nova);
+  }
   if ("equipamentoId" in dados) {
     alteracoes.equipamentoId =
       dados.equipamentoId === null || dados.equipamentoId === "" ? null : await exigirEquipamentoDoEsporte(uid, dados.equipamentoId, esporte);
-  } else if ("esporte" in dados && esporte !== snap.get("esporte")) {
+  } else if (trocouDeEsporte) {
     // o equipamento é do esporte antigo: vale o padrão do novo
-    alteracoes.equipamentoId = (await equipamentoParaAtividadeNova(uid, esporte, String(snap.get("data")), undefined)).equipamentoId;
+    alteracoes.equipamentoId = (await equipamentoParaAtividadeNova(uid, esporte, String(snap.get("data")), undefined, modalidade)).equipamentoId;
   }
   if (Object.keys(alteracoes).length === 0) throw new HttpsError("invalid-argument", "Nada para salvar.");
 
@@ -550,6 +595,7 @@ export async function salvarEdicaoDaAtividade(uid: string, atividadeId: string, 
     testeLthr: atual.testeLthr === true,
     trajeto: trajetoFinal,
     equipamentoId: typeof atual.equipamentoId === "string" ? atual.equipamentoId : null,
+    modalidade: typeof atual.modalidade === "string" ? atual.modalidade : null,
   };
 }
 
@@ -709,4 +755,32 @@ export async function calcularMelhoresEsforcosDoUsuario(
     processadas += 1;
   }
   return { processadas, restantes: Math.max(0, pendentes.length - processadas) };
+}
+
+/**
+ * Preenche a modalidade das atividades anteriores a ela, relendo o arquivo original quando existe; sem pista, vale a
+ * principal. Não mexe no equipamento. Processa até `limite` por chamada (o app repete até `restantes` chegar a zero).
+ */
+export async function classificarModalidades(uid: string, limite = 25): Promise<{ processadas: number; restantes: number }> {
+  const snap = await db.collection("atividades").where("userId", "==", uid).limit(5000).get();
+  const pendentes = snap.docs.filter((d) => d.get("modalidade") === undefined);
+  const principais = await modalidadesPrincipais(uid);
+  let processadas = 0;
+  for (const doc of pendentes.slice(0, limite)) {
+    const a = doc.data();
+    const pistas: Array<string | null | undefined> = [];
+    const temArquivo = typeof a.arquivoPath === "string" && a.arquivoPath.startsWith(`atividades/${uid}/`);
+    if (temArquivo && modalidadePrincipal(principais, a.esporte)) {
+      try {
+        const [conteudo] = await getStorage().bucket().file(a.arquivoPath as string).download();
+        const lido = await lerArquivo(conteudo, a.extensao as Extensao);
+        pistas.push(lido.subEsporteArquivo, lido.esporteArquivo);
+      } catch (err) {
+        logger.warn("Não foi possível reler o arquivo para a modalidade", { atividadeId: doc.id, erro: String(err) });
+      }
+    }
+    await doc.ref.update(definirModalidade(a.esporte, principais, undefined, pistas));
+    processadas += 1;
+  }
+  return { processadas, restantes: pendentes.length - processadas };
 }

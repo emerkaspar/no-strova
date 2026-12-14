@@ -5,6 +5,7 @@ import {
   ehPeca,
   instalacaoAtual,
   mesesCompletos,
+  MODALIDADES,
   podeSerPadrao,
   situacaoDeRevisao,
   TIPOS_DE_PECA,
@@ -20,6 +21,7 @@ import { icone } from '../../utils/icones.js';
 import { confirmar } from '../../utils/modal.js';
 import { paginaTopo } from '../../utils/paginaTopo.js';
 import { abrirCadastro, abrirComData, abrirInstalacao, abrirRevisao, abrirTroca } from './formularios.js';
+import { cartaoModalidades } from './modalidadesCartao.js';
 
 const ICONE_DA_CATEGORIA = { bike: 'ciclismo', tenis: 'corrida', outro: 'outro', peca: 'engrenagem' };
 const UNIDADE = { km: 'km', horas: 'h', meses: 'meses' };
@@ -158,13 +160,14 @@ export function render(raiz, sessao) {
       { class: 'equip-topo' },
       h('span', { class: 'equip-icone', 'aria-hidden': 'true' }, icone(ICONE_DA_CATEGORIA[q.categoria] ?? 'outro', nivel === 'h2' ? 24 : 18)),
       h('div', null, h(nivel, null, q.nome), h('span', { class: 'texto-secundario' }, subtitulo)),
-      q.padrao ? h('span', { class: 'equip-selo' }, 'Padrão') : null,
+      q.padraoDe?.length ? h('span', { class: 'equip-selo' }, `Padrão: ${q.padraoDe.map((m) => MODALIDADES[m]?.rotulo).join(', ')}`) : null,
+      q.padrao ? h('span', { class: 'equip-selo' }, q.padraoDe?.length ? 'Padrão geral' : 'Padrão') : null,
       q.aposentadoEm ? h('span', { class: 'equip-selo equip-selo-apagado' }, `Aposentado em ${formatarData(q.aposentadoEm)}`) : null,
     );
   }
 
   const descricaoDe = (q) =>
-    [ehPeca(q) ? TIPOS_DE_PECA[q.tipo]?.rotulo : CATEGORIAS_EQUIPAMENTO[q.categoria]?.rotulo, [q.marca, q.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    [ehPeca(q) ? TIPOS_DE_PECA[q.tipo]?.rotulo : CATEGORIAS_EQUIPAMENTO[q.categoria]?.rotulo, MODALIDADES[q.modalidade]?.rotulo, [q.marca, q.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
 
   function blocoDaPeca(q, hoje) {
     return h(
@@ -342,6 +345,7 @@ export function render(raiz, sessao) {
   }
 
   const novo = h('button', { type: 'button', class: 'btn', onClick: () => executar(() => abrirCadastro({ equipamentos: equipamentos ?? [] }), 'Equipamento cadastrado.') }, '+ Novo equipamento');
+  const modalidades = cartaoModalidades(uid);
   const abas = criarAbas({
     chave: 'no-strova:equipamentos',
     rotuloAria: 'Seções de equipamentos',
@@ -356,6 +360,7 @@ export function render(raiz, sessao) {
     aviso.el,
     abas.lista,
     ...abas.paineis,
+    modalidades,
   );
 
   const falhou = () => aviso.mostrar('Não foi possível carregar os equipamentos. Recarregue a página.');

@@ -1,4 +1,4 @@
-import { CATEGORIAS_EQUIPAMENTO, ehPeca, podeSerPadrao, sugestaoDeLimites, TIPOS_DE_PECA } from '@no-strova/domain';
+import { CATEGORIAS_EQUIPAMENTO, ehPeca, MODALIDADES, modalidadesDoEsporte, podeSerPadrao, sugestaoDeLimites, TIPOS_DE_PECA } from '@no-strova/domain';
 import { acaoNoEquipamento, salvarEquipamento } from '../../core/functions.js';
 import { areaMensagem, campo, executarComBotao, selecao } from '../../utils/componentes.js';
 import { h } from '../../utils/dom.js';
@@ -71,10 +71,43 @@ export function abrirCadastro({ equipamentos, equipamento = null, paiId = null }
 
   const padrao = caixa(
     'eq-padrao',
-    'Usar como padrão nas novas atividades',
+    'Padrão geral (quando nenhum for o da modalidade)',
     e ? e.padrao === true : !equipamentos.some((q) => q.padrao && q.categoria === categoria.select.value),
   );
   const vincular = caixa('eq-vincular', 'Ligar as atividades já no app, desde a data acima, que estão sem equipamento', false);
+
+  // tipo (estrada, gravel, MTB…) e as modalidades de que este equipamento é o padrão
+  const tipoDeUso = selecao({ id: 'eq-modalidade', rotulo: 'Modalidade do equipamento', opcoes: [{ valor: '', rotulo: '—' }], valor: '' });
+  const caixasModalidade = new Map(
+    Object.entries(MODALIDADES).map(([id, m]) => [id, caixa(`eq-padrao-${id}`, m.rotulo, e?.padraoDe?.includes(id) ?? false)]),
+  );
+  const padraoDe = h(
+    'fieldset',
+    { class: 'equip-modalidades' },
+    h('legend', null, 'Usar automaticamente nas atividades de'),
+    ...[...caixasModalidade.values()].map((c) => c.raiz),
+  );
+  let categoriaDasOpcoes = null;
+  function ajustarModalidades() {
+    const cat = categoria.select.value;
+    const ids = modalidadesDoEsporte(CATEGORIAS_EQUIPAMENTO[cat].esporte);
+    if (cat !== categoriaDasOpcoes) {
+      categoriaDasOpcoes = cat;
+      tipoDeUso.select.definirOpcoes(
+        [{ valor: '', rotulo: '—' }, ...ids.map((id) => ({ valor: id, rotulo: MODALIDADES[id].rotulo }))],
+        ids.includes(e?.modalidade) ? e.modalidade : '',
+      );
+    }
+    tipoDeUso.raiz.hidden = ids.length === 0;
+    padraoDe.hidden = ids.length === 0 || Boolean(e?.aposentadoEm);
+    for (const [id, c] of caixasModalidade) c.raiz.hidden = !ids.includes(id);
+  }
+  // ao dizer a modalidade, ela já vem marcada se nenhum outro equipamento for o padrão dela
+  tipoDeUso.select.addEventListener('change', () => {
+    const id = tipoDeUso.select.value;
+    if (id && !equipamentos.some((q) => q.id !== e?.id && q.padraoDe?.includes(id))) caixasModalidade.get(id).input.checked = true;
+  });
+  const marcadas = () => [...caixasModalidade].filter(([, c]) => !padraoDe.hidden && !c.raiz.hidden && c.input.checked).map(([id]) => id);
 
   // os limites sugeridos acompanham a categoria e o tipo enquanto o usuário não os editar
   let limitesEditados = Boolean(e);
@@ -99,21 +132,24 @@ export function abrirCadastro({ equipamentos, equipamento = null, paiId = null }
     }
   }
   categoria.select.addEventListener('change', ajustar);
+  categoria.select.addEventListener('change', ajustarModalidades);
   tipo.select.addEventListener('change', ajustar);
   if (e) categoria.select.disabled = true;
   ajustar();
+  ajustarModalidades();
 
   return modalComFormulario({
     titulo: e ? 'Editar equipamento' : paiId ? 'Nova peça ou acessório' : 'Novo equipamento',
     confirmarTexto: e ? 'Salvar alterações' : 'Cadastrar',
     corpo: [
-      h('div', { class: 'grid' }, categoria.raiz, tipo.raiz, pai.raiz, nome.raiz, marca.raiz, modelo.raiz),
+      h('div', { class: 'grid' }, categoria.raiz, tipo.raiz, pai.raiz, nome.raiz, tipoDeUso.raiz, marca.raiz, modelo.raiz),
       h('h3', { class: 'equip-subtitulo' }, 'Uso'),
       h('div', { class: 'grid' }, adquirido.raiz, desde.raiz, km.raiz, horas.raiz),
       h('h3', { class: 'equip-subtitulo' }, 'Avisar de revisão ou troca'),
       h('p', { class: 'texto-secundario' }, 'Preencha um ou mais limites (vale o que chegar primeiro). Em branco, não avisa. Os valores sugeridos são só um ponto de partida.'),
       h('div', { class: 'grid' }, limKm.raiz, limHoras.raiz, limMeses.raiz),
       h('div', { class: 'campo' }, h('label', { for: 'eq-obs' }, 'Observações (opcional)'), observacoes),
+      padraoDe,
       padrao.raiz,
       vincular.raiz,
     ],
@@ -132,6 +168,8 @@ export function abrirCadastro({ equipamentos, equipamento = null, paiId = null }
         inicialHoras: horas.input.value,
         limites: { km: limKm.input.value, horas: limHoras.input.value, meses: limMeses.input.value },
         observacoes: observacoes.value,
+        modalidade: tipoDeUso.raiz.hidden ? null : tipoDeUso.select.value || null,
+        padraoDe: marcadas(),
         padrao: !padrao.raiz.hidden && padrao.input.checked,
         vincularAnteriores: !vincular.raiz.hidden && vincular.input.checked,
       }),

@@ -63,8 +63,8 @@ function criarFrase() {
 /**
  * Cabeçalho de todas as telas: data por extenso, saudação e frase, e à direita notificações (sino com contador), tema
  * (claro/escuro) e o avatar, cujo menu tem o Perfil de treino (o wizard), a Administração (só para admin) e Sair.
- * No desktop (>= 768 px) o menu e o botão Importar ficam na barra lateral (rail.js). No celular o cabeçalho mostra
- * também o logo e o botão Importar, e o menu vira a barra de abas no rodapé.
+ * No desktop (>= 768 px) o menu e o botão Sincronizar ficam na barra lateral (rail.js). No celular o cabeçalho mostra
+ * também o logo e o botão Sincronizar, e o menu vira a barra de abas no rodapé.
  * @param {{ perfil?: any, email?: string, admin?: boolean }} sessao
  * @param {Array<{ caminho: string, rotulo: string, icone: string }>} itens
  * @param {{ aoImportar: (botao: HTMLElement) => void }} opcoes
@@ -84,8 +84,8 @@ export function criarCabecalho(sessao, itens, { aoImportar, extra = null }) {
   // --- importar (só o ícone; só no celular, no desktop o botão fica na barra lateral): abre o menu com as 3 opções ---
   const importar = h(
     'button',
-    { class: 'btn-icone btn-icone-primario btn-importar-topo', type: 'button', 'aria-label': 'Importar atividades', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Importar atividades' },
-    icone('importar', 22),
+    { class: 'btn-icone btn-icone-primario btn-importar-topo', type: 'button', 'aria-label': 'Sincronizar atividades', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Sincronizar atividades' },
+    icone('atualizar', 22),
   );
   importar.addEventListener('click', () => aoImportar(importar));
 

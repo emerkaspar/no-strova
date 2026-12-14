@@ -1,6 +1,7 @@
 import { registrarAtividadeManual } from '../../application/atividades.js';
 import { areaMensagem, campo, executarComBotao, selecao } from '../../utils/componentes.js';
 import { h } from '../../utils/dom.js';
+import { campoModalidade } from '../equipamentos/modalidade.js';
 import { campoEquipamento } from '../equipamentos/seletor.js';
 import { formatarNumero, hojeIso } from '../../utils/formatters.js';
 import { abrirFeedbackPorId } from './feedbackModal.js';
@@ -23,8 +24,12 @@ export function painelManual() {
   });
   const hrss = campo({ id: 'man-hrss', rotulo: 'HRSS (opcional)', inputmode: 'decimal', dica: 'Se informado, vale no lugar do cálculo.' });
   const calorias = campo({ id: 'man-calorias', rotulo: 'Calorias (kcal, opcional)', inputmode: 'numeric', dica: 'Sem valor, o app estima.' });
-  const equipamento = campoEquipamento({ esporte: () => esporte.select.value, data: () => data.input.value, novo: true });
-  esporte.select.addEventListener('change', equipamento.atualizar);
+  const modalidade = campoModalidade({ esporte: () => esporte.select.value, novo: true, aoMudar: () => equipamento.atualizar() });
+  const equipamento = campoEquipamento({ esporte: () => esporte.select.value, data: () => data.input.value, modalidade: modalidade.efetiva, novo: true });
+  esporte.select.addEventListener('change', () => {
+    modalidade.atualizar();
+    equipamento.atualizar();
+  });
   data.input.addEventListener('change', equipamento.atualizar);
   const mensagem = areaMensagem();
   const botao = h('button', { class: 'btn', type: 'submit' }, 'Registrar atividade');
@@ -48,6 +53,7 @@ export function painelManual() {
             hrssManual: hrss.input.value,
             calorias: calorias.input.value,
             equipamentoId: equipamento.valor(),
+            modalidade: modalidade.valor(),
           });
           const texto = r.hrss === null ? 'HRSS não calculado' : `HRSS ${formatarNumero(r.hrss, 1)}`;
           const avisos = (r.alertas ?? []).map((a) => TEXTO_ALERTA[a] ?? a).join(' ');
@@ -60,6 +66,7 @@ export function painelManual() {
       'div',
       { class: 'grid' },
       esporte.raiz,
+      modalidade.raiz,
       equipamento.raiz,
       data.raiz,
       hora.raiz,

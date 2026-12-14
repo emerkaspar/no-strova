@@ -23,6 +23,14 @@ export const processarArquivoAtividade = onCall(
   },
 );
 
+export const classificarModalidades = onCall(
+  { region: REGIAO, memory: "512MiB", timeoutSeconds: 120 },
+  async (request) => {
+    const { uid } = await exigirAcesso(request);
+    return servico.classificarModalidades(uid);
+  },
+);
+
 export const criarAtividadeManual = onCall({ region: REGIAO }, async (request) => {
   const { uid, perfil } = await exigirAcesso(request);
   return servico.criarManual(uid, dataNascimentoDoPerfil(perfil), lerObjeto(request.data));

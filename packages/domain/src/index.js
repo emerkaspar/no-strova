@@ -55,3 +55,4 @@ export * from './semanaIa.js';
 export * from './alimentacao.js';
 export * from './conectorClaude.js';
 export * from './equipamentos.js';
+export * from './modalidades.js';

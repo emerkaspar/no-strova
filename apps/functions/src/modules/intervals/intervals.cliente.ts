@@ -110,6 +110,8 @@ export interface AtividadeIntervals {
   inicio: string;
   /** false: não há arquivo original para baixar (ex.: atividade vinda do Strava, que a API do intervals.icu não entrega). */
   temArquivo: boolean;
+  /** Tipo no intervals.icu ("Ride", "GravelRide", "TrailRun"), pista para a modalidade. */
+  tipo?: string;
 }
 
 const ID_ATIVIDADE = /^[A-Za-z0-9_-]{1,30}$/;
@@ -125,7 +127,7 @@ function lerAtividade(item: unknown): AtividadeIntervals | null {
   const rotulo = [nome || `atividade ${id}`, data ? `${data[3]}/${data[2]}/${data[1]}` : ""].filter(Boolean).join(" em ");
   // as do Strava vêm sem dados (a API do Strava não deixa o intervals.icu repassá-los) e trazem um aviso em `_note`
   const doStrava = o.source === "STRAVA" || typeof o._note === "string";
-  return { id, rotulo, inicio, temArquivo: !doStrava };
+  return { id, rotulo, inicio, temArquivo: !doStrava, ...(typeof o.type === "string" ? { tipo: o.type } : {}) };
 }
 
 /** Atividades do período (datas locais YYYY-MM-DD), da mais antiga para a mais recente. */

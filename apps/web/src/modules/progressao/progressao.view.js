@@ -11,6 +11,7 @@ import { formatarNumero, hojeIso } from '../../utils/formatters.js';
 import { ESPORTES, estadoInicialDaAnalise } from './analise.js';
 import { criarPainelDesempenho } from './desempenho.js';
 import { abrirComparacao, abrirObjetivo } from './objetivoModal.js';
+import { criarBlocoModalidades } from './modalidades.js';
 import { painelDeObjetivos } from './objetivos.js';
 import { consumirMetaPedida } from './state.js';
 import { abrirModal, confirmar } from '../../utils/modal.js';
@@ -25,6 +26,7 @@ const SECOES = [
   { id: 'objetivos', rotulo: 'Objetivos' },
   { id: 'desempenho', rotulo: 'Desempenho' },
   { id: 'zonas', rotulo: 'Zonas' },
+  { id: 'modalidades', rotulo: 'Modalidades' },
 ];
 
 export function render(raiz, sessao, params = {}) {
@@ -41,6 +43,8 @@ export function render(raiz, sessao, params = {}) {
   const mensagem = areaMensagem();
   // criado uma vez: tem os próprios listeners e sobrevive aos redesenhos da página
   const blocoProjecao = criarBlocoProjecao({ uid: sessao.uid, hoje });
+
+  const blocoModalidades = criarBlocoModalidades({ uid: sessao.uid, hoje });
 
   // ---- abas: a barra fixa leva às seções e destaca a que está na tela; a URL acompanha, sem recarregar ----
   const secaoEl = (id) => document.getElementById(`prog-${id}`);
@@ -154,8 +158,10 @@ export function render(raiz, sessao, params = {}) {
         ),
         secao('desempenho', criarPainelDesempenho({ atividades: dados.atividades, hoje })),
         secao('zonas', criarCartaoZonas({ atividades: dados.atividades, hoje })),
+        secao('modalidades', blocoModalidades.el),
       ),
     );
+    blocoModalidades.atualizar(dados.atividades);
     observarSecoes();
     // rota de uma seção (#/progressao/desempenho): só rola quando os dados chegaram, para a página já ter a altura final
     if (secaoInicial) {

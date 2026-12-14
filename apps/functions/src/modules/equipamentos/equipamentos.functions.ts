@@ -13,6 +13,11 @@ export const acaoNoEquipamento = onCall({ region: REGIAO, timeoutSeconds: 120 },
   return servico.acaoNoEquipamento(uid, lerObjeto(request.data));
 });
 
+export const aplicarPadroesDeModalidade = onCall({ region: REGIAO, timeoutSeconds: 120 }, async (request) => {
+  const { uid } = await exigirAcesso(request);
+  return servico.aplicarPadroesDeModalidade(uid, lerObjeto(request.data).simular === true);
+});
+
 export const excluirEquipamento = onCall({ region: REGIAO, timeoutSeconds: 120 }, async (request) => {
   const { uid } = await exigirAcesso(request);
   return servico.excluirEquipamento(uid, lerObjeto(request.data).id);

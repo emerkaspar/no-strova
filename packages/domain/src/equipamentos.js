@@ -7,6 +7,7 @@
  * atividades contam para a peça nova).
  */
 import { ESPORTES } from './atividade.js';
+import { modalidadesDoEsporte } from './modalidades.js';
 import { dataIsoValida } from './usuarios.js';
 
 export const CATEGORIAS_EQUIPAMENTO = Object.freeze({
@@ -135,11 +136,18 @@ export function validarEquipamento(entrada, { hoje }) {
     meses: numero(e.limites?.meses, 'Limite de meses', LIMITES_EQUIPAMENTO.meses, { minimo: 1, inteiro: true }),
   };
 
+  // tipo do equipamento (bike de estrada, tênis de trilha…) e as modalidades de que ele é o padrão
+  const doEsporte = modalidadesDoEsporte(CATEGORIAS_EQUIPAMENTO[categoria]?.esporte);
+  const modalidade = e.modalidade || null;
+  if (modalidade !== null && !doEsporte.includes(modalidade)) erros.push('Modalidade inválida para esse equipamento.');
+  const padraoDe = [...new Set(Array.isArray(e.padraoDe) ? e.padraoDe : [])];
+  if (padraoDe.some((m) => !doEsporte.includes(m))) erros.push('Padrão de modalidade inválido para esse equipamento.');
+
   if (erros.length > 0) return { valido: false, erros, valores: null };
   return {
     valido: true,
     erros,
-    valores: { categoria, tipo, nome, marca, modelo, observacoes, contarDesde, adquiridoEm, inicialKm, inicialHoras, limites },
+    valores: { categoria, tipo, nome, marca, modelo, observacoes, contarDesde, adquiridoEm, inicialKm, inicialHoras, limites, modalidade, padraoDe },
   };
 }
 
@@ -211,15 +219,22 @@ export function situacaoDeRevisao(equipamento, atividades, hoje) {
   return { estado, ciclo: ultima?.data ?? 'inicio', itens };
 }
 
-/** Id do equipamento padrão para uma atividade nova, ou `null` se não há padrão que valha nessa data. */
-export function equipamentoPadraoPara(equipamentos, esporte, data) {
-  const padrao = (equipamentos ?? []).find(
+/**
+ * Id do equipamento padrão para uma atividade nova, ou `null` se não há padrão que valha nessa data. O padrão da
+ * modalidade (`padraoDe`) vence o padrão geral do esporte (`padrao`).
+ * @param {any[]} equipamentos
+ * @param {string} esporte
+ * @param {string} data
+ * @param {string|null} [modalidade]
+ */
+export function equipamentoPadraoPara(equipamentos, esporte, data, modalidade = null) {
+  const validos = (equipamentos ?? []).filter(
     (e) =>
-      e.padrao === true &&
       podeSerPadrao(e.categoria) &&
       combinaComEsporte(e, esporte) &&
       (!e.aposentadoEm || data < e.aposentadoEm) &&
       (!e.contarDesde || data >= e.contarDesde),
   );
-  return padrao?.id ?? null;
+  const escolhido = validos.find((e) => modalidade && e.padraoDe?.includes(modalidade)) ?? validos.find((e) => e.padrao === true);
+  return escolhido?.id ?? null;
 }

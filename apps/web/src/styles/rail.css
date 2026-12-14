@@ -123,6 +123,11 @@
     place-items: center;
   }
 
+  /* os itens do menu principal usam quase toda a barra: "Equipamentos" precisa caber inteiro */
+  .rail-menu .rail-item {
+    width: 88px;
+  }
+
   .rail-item:hover {
     background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   }
@@ -363,7 +368,8 @@
     gap: 0;
   }
 
-  .rail-recolhida .rail-item {
+  .rail-recolhida .rail-item,
+  .rail-recolhida .rail-menu .rail-item {
     width: 44px;
     height: 44px;
   }
@@ -508,19 +514,6 @@
   line-height: 1.3;
 }
 
-/* resultado das sincronizações: aviso flutuante, visível em qualquer tela */
-.importar-aviso {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 80;
-  width: min(420px, calc(100vw - 32px));
-}
-
-.importar-aviso .aviso-faixa {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
 @media (max-width: 767px) {
   .importar-fundo {
     position: fixed;
@@ -551,10 +544,6 @@
 
   .importar-opcao {
     padding: 12px 10px;
-  }
-
-  .importar-aviso {
-    bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
 

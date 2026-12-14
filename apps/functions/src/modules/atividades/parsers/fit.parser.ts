@@ -23,6 +23,7 @@ interface VoltaFit {
 
 interface SessaoFit {
   sport?: string;
+  sub_sport?: string;
   total_calories?: number;
 }
 
@@ -58,6 +59,7 @@ export async function lerFit(conteudo: Buffer): Promise<ArquivoLido> {
   return {
     ...montado,
     esporteArquivo: sessoes[0]?.sport ?? null,
+    subEsporteArquivo: sessoes[0]?.sub_sport ?? null,
     calorias: calorias > 0 ? Math.round(calorias) : null,
     voltas: lerVoltas(fit.laps ?? [], montado.inicioMs),
   };

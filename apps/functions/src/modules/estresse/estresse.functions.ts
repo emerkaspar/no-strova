@@ -10,7 +10,7 @@ import { reagirAAtividade } from "../notificacoes/notificacoes.service";
 import { concederConquistasDoUsuario } from "../objetivos/objetivos.service";
 import { recalcularDia, reconstruirTudo } from "./estresse.service";
 
-const CAMPOS_SEM_EFEITO = new Set(["trajetoId", "trajetoTrecho", "trajetoVoltas", "equipamentoId"]);
+const CAMPOS_SEM_EFEITO = new Set(["trajetoId", "trajetoTrecho", "trajetoVoltas", "equipamentoId", "modalidade", "modalidadeOrigem"]);
 
 /** A gravação mexeu só no trajeto ou no equipamento da atividade? Criar e excluir nunca entram aqui. */
 function soMudouMarcacao(antes: FirebaseFirestore.DocumentData | undefined, depois: FirebaseFirestore.DocumentData | undefined): boolean {

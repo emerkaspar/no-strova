@@ -39,6 +39,9 @@ export interface Equipamento {
   inicialHoras: number;
   limites: { km: number | null; horas: number | null; meses: number | null };
   padrao: boolean;
+  /** Tipo do equipamento (estrada, gravel, MTB…) e as modalidades de que é o padrão; ausentes nos cadastros antigos. */
+  modalidade?: string | null;
+  padraoDe?: string[];
   aposentadoEm: string | null;
   instalacoes: Instalacao[];
   manutencoes: Array<{ data: string; descricao: string }>;
@@ -80,7 +83,7 @@ function dataDaAcao(valor: unknown): string {
   return valor;
 }
 
-type Cadastro = Pick<Equipamento, "categoria" | "tipo" | "nome" | "marca" | "modelo" | "observacoes" | "contarDesde" | "adquiridoEm" | "inicialKm" | "inicialHoras" | "limites">;
+type Cadastro = Pick<Equipamento, "categoria" | "tipo" | "nome" | "marca" | "modelo" | "observacoes" | "contarDesde" | "adquiridoEm" | "inicialKm" | "inicialHoras" | "limites" | "modalidade" | "padraoDe">;
 
 function validar(dados: Record<string, unknown>): Cadastro {
   const r = validarEquipamento(dados, { hoje: hojeNoFuso() });
@@ -103,13 +106,14 @@ export async function equipamentoParaAtividadeNova(
   esporte: string,
   data: string,
   pedido: unknown,
+  modalidade: string | null,
 ): Promise<{ equipamentoId: string | null; ignorado: boolean }> {
   if (pedido === null || pedido === "") return { equipamentoId: null, ignorado: false };
   const lista = await listarEquipamentos(uid);
-  if (pedido === undefined) return { equipamentoId: equipamentoPadraoPara(lista, esporte, data), ignorado: false };
+  if (pedido === undefined) return { equipamentoId: equipamentoPadraoPara(lista, esporte, data, modalidade), ignorado: false };
   const escolhido = buscar(lista, pedido);
   if (combinaComEsporte(escolhido, esporte)) return { equipamentoId: escolhido.id, ignorado: false };
-  return { equipamentoId: equipamentoPadraoPara(lista, esporte, data), ignorado: true };
+  return { equipamentoId: equipamentoPadraoPara(lista, esporte, data, modalidade), ignorado: true };
 }
 
 /** Confere que o equipamento pode ser o de uma atividade deste esporte. Devolve o id. */
@@ -206,7 +210,15 @@ export async function salvarEquipamento(uid: string, dados: Record<string, unkno
     }
   }
 
+  if (existente?.aposentadoEm) valores.padraoDe = [];
+
   const lote = db.batch();
+  // cada modalidade tem um só equipamento padrão
+  for (const outro of lista) {
+    if (outro.id !== ref.id && outro.padraoDe?.some((m) => valores.padraoDe?.includes(m))) {
+      lote.update(db.doc(`${COLECAO}/${outro.id}`), { padraoDe: outro.padraoDe.filter((m) => !valores.padraoDe?.includes(m)) });
+    }
+  }
   if (existente) lote.update(ref, { ...valores, padrao, instalacoes });
   else lote.create(ref, { userId: uid, ...valores, padrao, instalacoes, aposentadoEm: null, manutencoes: [], criadoEm: FieldValue.serverTimestamp() });
   if (padrao) aplicarPadrao(lote, lista, ref.id, valores.categoria);
@@ -279,7 +291,7 @@ export async function acaoNoEquipamento(uid: string, dados: Record<string, unkno
     }
     case "aposentar": {
       const data = dataDaAcao(dados.data);
-      await ref.update({ aposentadoEm: data, padrao: false, ...(ehPeca(alvo) ? { instalacoes: removerDaBike(alvo, data) } : {}) });
+      await ref.update({ aposentadoEm: data, padrao: false, padraoDe: [], ...(ehPeca(alvo) ? { instalacoes: removerDaBike(alvo, data) } : {}) });
       await resolverAvisos(uid, alvo.id);
       break;
     }
@@ -366,4 +378,30 @@ export async function acaoNoEquipamento(uid: string, dados: Record<string, unkno
       throw new HttpsError("invalid-argument", "Ação inválida.");
   }
   return { id: alvo.id };
+}
+
+/**
+ * Passa para o equipamento padrão de cada modalidade as atividades que estão em outro (ou em nenhum). Só vale o padrão
+ * próprio da modalidade, nunca o geral. Com `simular`, apenas conta, para a tela pedir a confirmação.
+ */
+export async function aplicarPadroesDeModalidade(uid: string, simular: boolean): Promise<{ total: number }> {
+  const comPadrao = (await listarEquipamentos(uid)).filter((e) => !e.aposentadoEm && (e.padraoDe?.length ?? 0) > 0);
+  if (comPadrao.length === 0) return { total: 0 };
+  const snap = await db.collection("atividades").where("userId", "==", uid).select("data", "esporte", "modalidade", "equipamentoId").get();
+  const alvo: Array<{ ref: FirebaseFirestore.DocumentReference; equipamentoId: string }> = [];
+  for (const d of snap.docs) {
+    const modalidade = d.get("modalidade") as string | undefined;
+    if (!modalidade) continue;
+    const dono = comPadrao.find((e) => e.padraoDe?.includes(modalidade) && combinaComEsporte(e, d.get("esporte")) && String(d.get("data")) >= e.contarDesde);
+    if (dono && d.get("equipamentoId") !== dono.id) alvo.push({ ref: d.ref, equipamentoId: dono.id });
+  }
+  if (!simular) {
+    for (let i = 0; i < alvo.length; i += 400) {
+      const lote = db.batch();
+      for (const a of alvo.slice(i, i + 400)) lote.update(a.ref, { equipamentoId: a.equipamentoId });
+      await lote.commit();
+    }
+    await conferirRevisoes(uid);
+  }
+  return { total: alvo.length };
 }

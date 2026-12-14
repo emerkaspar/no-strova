@@ -40,3 +40,14 @@ describe('equipamentos', () => {
     await assertFails(como('ana').doc('equipamentos/e1').delete());
   });
 });
+
+describe('modalidade principal nas preferências', () => {
+  const gravar = (modalidadesPrincipais) => como('ana').doc('preferencias/ana').set({ userId: 'ana', modalidadesPrincipais });
+
+  it('aceita modalidades do esporte e recusa o resto', async () => {
+    await assertSucceeds(gravar({ ciclismo: 'mtb', corrida: 'trilha' }));
+    await assertSucceeds(gravar({ ciclismo: 'gravel' }));
+    await assertFails(gravar({ ciclismo: 'rua' }));
+    await assertFails(gravar({ natacao: 'mar' }));
+  });
+});

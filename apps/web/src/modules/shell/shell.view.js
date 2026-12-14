@@ -44,7 +44,7 @@ function resolverRota(hash, admin) {
   const plano = /^#\/plano\/(projecao|calendario|provas|acompanhamento)$/.exec(hash);
   if (plano) return { menu: '#/plano', render: renderPlano, params: { secao: plano[1] } };
   // as seções da Progressão (abas no topo da página) também têm rota própria: a tela rola até a seção
-  const progressao = /^#\/progressao\/(projecao|objetivos|analise|desempenho|zonas)$/.exec(hash);
+  const progressao = /^#\/progressao\/(projecao|objetivos|analise|desempenho|zonas|modalidades)$/.exec(hash);
   if (progressao) return { menu: '#/progressao', render: renderProgressao, params: { secao: progressao[1] } };
   // as seções da Saúde (índice fixo no topo da página) também têm rota própria: a tela rola até a seção
   const saude = /^#\/peso\/(resumo|peso|sono-passos|medidas|alimentacao)$/.exec(hash);
@@ -162,7 +162,7 @@ export function render(raiz, sessao) {
   // desktop: barra lateral fixa + corpo com a margem da largura dela; celular: só o corpo (a barra lateral some no CSS)
   const corpo = h('div', { class: 'app-corpo' }, cabecalho.topo, faixa, saida, cabecalho.abas);
   const casca = h('div', { class: 'app-shell' }, rail.el, corpo);
-  raiz.replaceChildren(casca, menuImportar.fundo, menuImportar.el, menuImportar.avisoEl, envio.avisoEl);
+  raiz.replaceChildren(casca, menuImportar.fundo, menuImportar.el);
   rail.ligar(casca);
 
   window.addEventListener('hashchange', desenharRota);
@@ -173,6 +173,7 @@ export function render(raiz, sessao) {
     cabecalho.destruir();
     rail.destruir();
     menuImportar.fechar(false);
+    menuImportar.destruir();
     envio.destruir();
     cancelarPerfil.forEach((fn) => fn());
     definirNaoLidas(0);

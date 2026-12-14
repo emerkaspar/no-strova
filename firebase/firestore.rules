@@ -409,11 +409,19 @@ service cloud.firestore {
 
     // Preferências do usuário, um documento por usuário (id = uid): usar ou não a calibração nas estimativas e o nível dos
     // treinos intervalados.
+    // Modalidade principal por esporte (usada quando o arquivo não diz qual é). Espelha packages/domain/src/modalidades.js.
+    function modalidadesPrincipaisValidas(m) {
+      return m is map
+        && m.keys().hasOnly(['ciclismo', 'corrida'])
+        && (!('ciclismo' in m) || m.ciclismo in ['estrada', 'gravel', 'mtb', 'indoor'])
+        && (!('corrida' in m) || m.corrida in ['rua', 'trilha', 'esteira']);
+    }
+
     match /preferencias/{uid} {
       allow read: if acessoLiberado() && request.auth.uid == uid;
       allow create, update: if acessoLiberado()
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['userId', 'calibracaoAtiva', 'nivelTreinos', 'diasTreino', 'diaLongao', 'horasSemana', 'minutosPorDia', 'esportePrincipal', 'onboarding', 'usoGarmin', 'notificacoes', 'planoIaAutomatico', 'metaPassos'])
+        && request.resource.data.keys().hasOnly(['userId', 'calibracaoAtiva', 'nivelTreinos', 'diasTreino', 'diaLongao', 'horasSemana', 'minutosPorDia', 'esportePrincipal', 'onboarding', 'usoGarmin', 'notificacoes', 'planoIaAutomatico', 'metaPassos', 'modalidadesPrincipais'])
         && request.resource.data.keys().hasAll(['userId'])
         && request.resource.data.userId == request.auth.uid
         && (!('calibracaoAtiva' in request.resource.data) || request.resource.data.calibracaoAtiva is bool)
@@ -432,7 +440,8 @@ service cloud.firestore {
         && (!('planoIaAutomatico' in request.resource.data) || request.resource.data.planoIaAutomatico is bool)
         && (!('metaPassos' in request.resource.data) || (request.resource.data.metaPassos is int
           && request.resource.data.metaPassos >= 1000 && request.resource.data.metaPassos <= 50000))
-        && (!('notificacoes' in request.resource.data) || preferenciasNotificacaoValidas(request.resource.data.notificacoes));
+        && (!('notificacoes' in request.resource.data) || preferenciasNotificacaoValidas(request.resource.data.notificacoes))
+        && (!('modalidadesPrincipais' in request.resource.data) || modalidadesPrincipaisValidas(request.resource.data.modalidadesPrincipais));
       allow delete: if false;
     }
 

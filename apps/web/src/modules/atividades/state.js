@@ -10,7 +10,7 @@ export const estadoAtividades = {
   /** Paginação da tabela: página atual (a partir de 1) e quantas atividades por página. */
   pagina: 1,
   porPagina: 10,
-  /** O botão "Importar arquivo" do cabeçalho pede para abrir o painel de importação. */
+  /** A opção "Enviar arquivo" do menu Sincronizar pede para abrir o painel de importação. */
   abrirImportar: false,
 };
 

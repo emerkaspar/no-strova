@@ -1,6 +1,7 @@
 import { extensaoDoArquivo, importarArquivo, reprocessar } from '../../application/atividades.js';
 import { selecao } from '../../utils/componentes.js';
 import { h } from '../../utils/dom.js';
+import { campoModalidade } from '../equipamentos/modalidade.js';
 import { campoEquipamento } from '../equipamentos/seletor.js';
 import { formatarNumero } from '../../utils/formatters.js';
 import { abrirFeedbackPorId } from './feedbackModal.js';
@@ -16,8 +17,12 @@ export function painelImportar({ uid }) {
     rotulo: 'Esporte',
     opcoes: [{ valor: '', rotulo: 'Detectar pelo arquivo' }, ...OPCOES_ESPORTE],
   });
-  const equipamento = campoEquipamento({ esporte: () => esporte.select.value, novo: true });
-  esporte.select.addEventListener('change', equipamento.atualizar);
+  const modalidade = campoModalidade({ esporte: () => esporte.select.value, novo: true, doArquivo: true, aoMudar: () => equipamento.atualizar() });
+  const equipamento = campoEquipamento({ esporte: () => esporte.select.value, modalidade: modalidade.efetiva, novo: true });
+  esporte.select.addEventListener('change', () => {
+    modalidade.atualizar();
+    equipamento.atualizar();
+  });
   const entrada = h('input', { id: 'imp-arquivos', type: 'file', accept: '.fit,.gpx,.tcx', multiple: true });
   const lista = h('ul', { class: 'lista-envios', 'aria-live': 'polite' });
 
@@ -70,7 +75,7 @@ export function painelImportar({ uid }) {
     }
     try {
       const equipamentoId = equipamento.valor();
-      const resultado = await importarArquivo({ uid, arquivo, esporte: esporte.select.value, equipamentoId, aoProgresso: item.progresso });
+      const resultado = await importarArquivo({ uid, arquivo, esporte: esporte.select.value, equipamentoId, modalidade: modalidade.valor(), aoProgresso: item.progresso });
       item.ok(resultado);
       if (unico) perguntarComoFoi(resultado);
     } catch (err) {
@@ -83,6 +88,7 @@ export function painelImportar({ uid }) {
               extensao: err.extensao,
               esporte: esporte.select.value,
               equipamentoId: equipamento.valor(),
+              modalidade: modalidade.valor(),
               zona,
             });
             item.ok(resultado);
@@ -106,13 +112,14 @@ export function painelImportar({ uid }) {
   return h(
     'div',
     { class: 'painel' },
-    h('h2', null, 'Importar arquivo'),
+    h('h2', null, 'Enviar arquivo'),
     h(
       'p',
       { class: 'texto-secundario' },
       'Aceita .fit, .gpx e .tcx de até 15 MB. A data, a duração, a distância, a subida, a FC e as calorias vêm do arquivo.',
     ),
     esporte.raiz,
+    modalidade.raiz,
     equipamento.raiz,
     h('div', { class: 'campo' }, h('label', { for: 'imp-arquivos' }, 'Arquivos'), entrada),
     lista,

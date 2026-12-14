@@ -19,7 +19,7 @@ function gerarId() {
  * volta com `codigo === 'sem-fc'` e `atividadeId`, e `reprocessar` completa com a zona sem novo envio.
  * @returns {Promise<{ atividadeId: string, hrss: number|null, alertas: string[] }>}
  */
-export async function importarArquivo({ uid, arquivo, esporte, equipamentoId, aoProgresso }) {
+export async function importarArquivo({ uid, arquivo, esporte, equipamentoId, modalidade, aoProgresso }) {
   const extensao = extensaoDoArquivo(arquivo.name);
   if (!extensao) throw new Error('Formato não aceito. Use arquivos .fit, .gpx ou .tcx.');
   if (arquivo.size === 0) throw new Error('O arquivo está vazio.');
@@ -27,13 +27,13 @@ export async function importarArquivo({ uid, arquivo, esporte, equipamentoId, ao
 
   const atividadeId = gerarId();
   await enviarArquivoAtividade(uid, atividadeId, extensao, arquivo, aoProgresso);
-  return reprocessar({ atividadeId, extensao, esporte, equipamentoId });
+  return reprocessar({ atividadeId, extensao, esporte, equipamentoId, modalidade });
 }
 
 /** Pede (de novo) o processamento de um arquivo que já está no Storage. */
-export async function reprocessar({ atividadeId, extensao, esporte, zona, equipamentoId }) {
+export async function reprocessar({ atividadeId, extensao, esporte, zona, equipamentoId, modalidade }) {
   try {
-    return await processarArquivoAtividade({ atividadeId, extensao, esporte: esporte || undefined, zona: zona || undefined, equipamentoId });
+    return await processarArquivoAtividade({ atividadeId, extensao, esporte: esporte || undefined, zona: zona || undefined, equipamentoId, modalidade });
   } catch (err) {
     err.atividadeId = atividadeId;
     err.extensao = extensao;

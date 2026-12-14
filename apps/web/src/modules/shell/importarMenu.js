@@ -1,22 +1,22 @@
 import { RECURSOS, temRecurso } from '@no-strova/domain';
 import { obterSessao } from '../../application/sessao.js';
 import { garminSituacao, intervalsSituacao } from '../../core/functions.js';
-import { avisoDispensavel } from '../../utils/avisoDispensavel.js';
 import { h } from '../../utils/dom.js';
 import { icone } from '../../utils/icones.js';
+import { abrirProgresso } from '../../utils/modalProgresso.js';
 import { abrirFeedbackPorId } from '../atividades/feedbackModal.js';
 import { pedirImportacao } from '../atividades/state.js';
 import { resumoSincronizacao, semNovidades, sincronizarGarmin } from '../configuracao/garmin.js';
 import { resumoDoIntervals, sincronizarIntervals } from '../configuracao/intervalsAtividades.js';
 
 /**
- * Menu "Importar atividades": enviar arquivo, sincronizar com o intervals.icu e sincronizar com o Garmin. Mesmo componente
+ * Menu "Sincronizar atividades": enviar arquivo, sincronizar com o intervals.icu e sincronizar com o Garmin. Mesmo componente
  * no desktop (popover à direita do botão da barra lateral) e no celular (bottom sheet, aberto pelo botão do cabeçalho). O
- * resultado das sincronizações aparece num aviso flutuante, porque o menu pode ser aberto de qualquer tela.
+ * andamento e o resultado das sincronizações aparecem num modal no meio da tela (utils/modalProgresso.js).
  */
 export function criarMenuImportar() {
-  const aviso = avisoDispensavel();
-  const avisoEl = h('div', { class: 'importar-aviso' }, aviso.el);
+  /** Sincronização em andamento: um segundo pedido só traz o modal dela de volta. */
+  let emAndamento = null;
 
   const fundo = h('div', { class: 'importar-fundo', hidden: true });
   const opcao = (nomeIcone, titulo, subtitulo, aoClicar) =>
@@ -31,10 +31,11 @@ export function criarMenuImportar() {
     fechar(false);
     pedirImportacao();
   });
-  const opcaoIntervals = opcao('graficoLinha', 'Sincronizar com Intervals.icu', 'Importar atividades da sua conta', () => {
+  const opcaoIntervals = opcao('graficoLinha', 'Sincronizar com Intervals.icu', 'Buscar atividades da sua conta', () => {
     fechar(false);
     sincronizar({
       nome: 'intervals.icu',
+      icone: 'intervals',
       situacao: intervalsSituacao,
       executar: sincronizarIntervals,
       resumo: (total, limitado) => resumoDoIntervals(total, limitado),
@@ -42,10 +43,11 @@ export function criarMenuImportar() {
     });
   });
   // o Garmin só aparece para quem tem o recurso liberado pelo administrador (como no resto do app)
-  const opcaoGarmin = opcao('relogio', 'Sincronizar com Garmin', 'Importar do Garmin Connect', () => {
+  const opcaoGarmin = opcao('relogio', 'Sincronizar com Garmin', 'Buscar do Garmin Connect', () => {
     fechar(false);
     sincronizar({
       nome: 'Garmin',
+      icone: 'garmin',
       situacao: garminSituacao,
       executar: sincronizarGarmin,
       resumo: (total, limitado, primeira) => resumoSincronizacao(total, limitado, primeira ? 'Nos últimos 30 dias, nenhuma atividade foi encontrada.' : 'Desde a última sincronização, nenhuma atividade foi encontrada.'),
@@ -55,34 +57,64 @@ export function criarMenuImportar() {
 
   const el = h(
     'div',
-    { class: 'importar-menu', role: 'menu', 'aria-label': 'Importar atividades', hidden: true },
-    h('p', { class: 'importar-titulo' }, 'IMPORTAR ATIVIDADES'),
+    { class: 'importar-menu', role: 'menu', 'aria-label': 'Sincronizar atividades', hidden: true },
+    h('p', { class: 'importar-titulo' }, 'SINCRONIZAR ATIVIDADES'),
     opcaoArquivo,
     opcaoIntervals,
     opcaoGarmin,
   );
 
-  /** Sincroniza sem sair da tela; o aviso mostra o andamento e o resultado. */
-  async function sincronizar({ nome, situacao, executar, resumo, tipo }) {
-    aviso.limpar();
+  const contadoresDe = (t) =>
+    [
+      ['Importadas', t.importadas],
+      ['Já existiam', t.jaExistiam],
+      ['Sem FC', t.semFc],
+      ['Sem arquivo', t.semArquivo],
+      ['Falhas', t.falhas],
+    ]
+      .filter(([rotulo, valor]) => valor !== undefined && (valor > 0 || rotulo === 'Importadas' || rotulo === 'Já existiam'))
+      .map(([rotulo, valor]) => ({ rotulo, valor }));
+
+  /** Sincroniza sem sair da tela; o modal mostra o andamento e o resultado. */
+  async function sincronizar({ nome, icone: nomeIcone, situacao, executar, resumo, tipo }) {
+    if (emAndamento) return emAndamento.mostrar();
+    const modal = abrirProgresso({ titulo: `Sincronizando com o ${nome}`, texto: 'Conferindo a conexão…', icone: nomeIcone });
+    emAndamento = modal;
     try {
       const estado = await situacao();
       if (!estado.conectado) {
-        aviso.mostrar(`O ${nome} não está conectado. Conecte em Configuração para trazer suas atividades.`, 'info');
+        modal.concluir({ tipo: 'info', titulo: `${nome} não conectado`, texto: 'Conecte em Configuração para trazer suas atividades.' });
         return;
       }
       if (estado.status === 'chaveInvalida') {
-        aviso.mostrar(`O ${nome} recusou a sua chave e as atividades pararam de chegar. Gere a chave de novo e reconecte em Configuração.`);
+        modal.concluir({ tipo: 'erro', titulo: 'Chave recusada', texto: `O ${nome} recusou a sua chave e as atividades pararam de chegar. Gere a chave de novo e reconecte em Configuração.` });
         return;
       }
-      aviso.mostrar(`Sincronizando com o ${nome}…`, 'carregando');
+      modal.andamento({ texto: 'Buscando e importando as atividades. Isso pode levar alguns minutos.' });
       const primeira = !estado.ultimaSincronizacao;
-      const { total, limitado } = await executar({ dias: primeira ? 30 : undefined });
-      aviso.mostrar(resumo(total, limitado, primeira), tipo(total));
-      // uma única atividade nova: já pergunta como foi (com várias, ficam com o selo "Como foi?" na lista)
-      if (total.importadas === 1 && total.novasIds.length === 1) abrirFeedbackPorId(total.novasIds[0], { primeiraVez: true }).catch(() => {});
+      const { total, limitado } = await executar({
+        dias: primeira ? 30 : undefined,
+        aoProgresso: (parcial) => modal.andamento({ contadores: contadoresDe(parcial) }),
+      });
+      // uma única atividade nova: o "Como foi?" já confirma o registro (com várias, ficam com o selo na lista)
+      if (total.importadas === 1 && total.novasIds.length === 1 && total.falhas === 0) {
+        modal.fechar();
+        abrirFeedbackPorId(total.novasIds[0], { primeiraVez: true }).catch(() => {});
+        return;
+      }
+      const resultado = tipo(total);
+      modal.concluir({
+        tipo: total.falhas > 0 ? 'erro' : resultado,
+        titulo: total.falhas > 0 ? 'Terminou com falhas' : resultado === 'ok' ? 'Tudo certo!' : 'Nada de novo',
+        // os problemas vão em lista própria, então o resumo não os repete
+        texto: resumo({ ...total, problemas: [] }, limitado, primeira),
+        contadores: contadoresDe(total),
+        problemas: total.problemas.map((p) => `${p.atividade}: ${p.motivo}`),
+      });
     } catch (err) {
-      aviso.mostrar(err.message || `Não foi possível sincronizar com o ${nome}.`);
+      modal.concluir({ tipo: 'erro', titulo: 'Não deu certo', texto: err.message || `Não foi possível sincronizar com o ${nome}.` });
+    } finally {
+      emAndamento = null;
     }
   }
 
@@ -142,5 +174,5 @@ export function criarMenuImportar() {
     if (devolverFoco) ancora?.focus();
   }
 
-  return { el, fundo, avisoEl, abrir, fechar };
+  return { el, fundo, abrir, fechar, destruir: () => emAndamento?.fechar() };
 }
