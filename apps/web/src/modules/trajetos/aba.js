@@ -1,17 +1,17 @@
-import { montarTrajetos } from '../../../application/trajetos.js';
-import { observarAtividadesComTrajeto } from '../../../infrastructure/atividadesRepo.js';
-import { observarTrajetos } from '../../../infrastructure/trajetosRepo.js';
-import { h } from '../../../utils/dom.js';
-import { estadoVazio } from '../../../utils/estadoVazio.js';
-import { icone } from '../../../utils/icones.js';
-import { ROTULO_ESPORTE } from '../../atividades/textos.js';
-import { estadoTreinos } from '../state.js';
+import { montarTrajetos } from '../../application/trajetos.js';
+import { observarAtividadesComTrajeto } from '../../infrastructure/atividadesRepo.js';
+import { observarTrajetos } from '../../infrastructure/trajetosRepo.js';
+import { h } from '../../utils/dom.js';
+import { estadoVazio } from '../../utils/estadoVazio.js';
+import { icone } from '../../utils/icones.js';
+import { ROTULO_ESPORTE } from '../atividades/textos.js';
+import { estadoTrajetos } from './state.js';
 import { miniTendencia } from './graficos.js';
-import { carregarTerrenoDoTrajeto } from '../../../application/trajetos.js';
+import { carregarTerrenoDoTrajeto } from '../../application/trajetos.js';
 import { descreverSegmento, ROTULOS_DO_TERRENO } from '@no-strova/domain';
 import { classeDaInclinacao, miniPerfilDoTerreno } from './perfilTerreno.js';
 import { criarPainel } from './painel.js';
-import { formatarData, formatarDuracaoCurta } from '../../../utils/formatters.js';
+import { formatarData, formatarDuracaoCurta } from '../../utils/formatters.js';
 import { kmTexto, textoDeVariacao } from './textos.js';
 
 /** Uma métrica do cartão: rótulo pequeno em cima (com ícone) e o valor em destaque embaixo. */
@@ -43,13 +43,13 @@ function altimetria(trajeto, aoLer) {
 }
 
 /**
- * Seção "Trajetos" de Treinos: cada trajeto do esporte é um badge; ao escolher um, a evolução dele abre logo abaixo.
+ * Corpo da página Trajetos de Treino: cada trajeto do esporte é um badge; ao escolher um, a evolução dele abre logo abaixo.
  * Tem os próprios listeners e se redesenha sozinha a cada mudança nos dados. Devolve dois nós: `el` (o texto e os badges,
  * que vão dentro do cartão da seção) e `painelEl` (o painel, que fica logo abaixo do cartão).
  * @returns {{ el: HTMLElement, painelEl: HTMLElement, definirEsporte: (esporte: string) => void, destruir: () => void }}
  */
 export function criarSecaoTrajetos({ uid, esporte: esporteInicial, nivel = () => 'intermediario', aoCriarTreino = null }) {
-  const estado = estadoTreinos.trajetos;
+  const estado = estadoTrajetos.trajetos;
   let esporte = esporteInicial;
   let ativa = true;
   const dados = { trajetos: [], atividades: [] };
@@ -139,6 +139,11 @@ export function criarSecaoTrajetos({ uid, esporte: esporteInicial, nivel = () =>
     if (escolhido) {
       painel = criarPainel({ item: escolhido, esporte, estado, aoMudar: desenhar, uid, nivelInicial: nivel(), aoCriarTreino });
       painelEl.replaceChildren(painel.el);
+      // vindo do detalhe de uma atividade: mostra direto a evolução (uma vez só)
+      if (estadoTrajetos.rolar) {
+        estadoTrajetos.rolar = false;
+        requestAnimationFrame(() => painelEl.scrollIntoView?.({ behavior: 'smooth', block: 'start' }));
+      }
     }
   }
   desenhar();

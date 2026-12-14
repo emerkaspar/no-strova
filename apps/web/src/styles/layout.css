@@ -1511,7 +1511,8 @@
     bottom: 0;
     z-index: 20;
     display: flex;
-    justify-content: space-around;
+    overflow-x: auto;
+    scrollbar-width: none;
     padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
     background: var(--surface);
     border-top: 1px solid var(--border);
@@ -1519,7 +1520,7 @@
 
   .barra-abas a {
     display: flex;
-    flex: 1;
+    flex: 1 0 64px;
     flex-direction: column;
     align-items: center;
     gap: 3px;

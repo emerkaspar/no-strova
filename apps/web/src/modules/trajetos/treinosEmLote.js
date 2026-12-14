@@ -1,11 +1,11 @@
 import { ESTRATEGIAS_EM_LOTE, ESTRATEGIAS_TRAJETO, FOCOS, FOCOS_PARA_TRAJETO, formatarSegundos, NIVEIS, QUANTIDADES_EM_LOTE, resumirTreino } from '@no-strova/domain';
-import { gerarTreinosDoTrajetoEmLote, salvarTreinosDoTrajeto } from '../../../application/trajetos.js';
-import { areaMensagem, executarComBotao, selecao } from '../../../utils/componentes.js';
-import { h } from '../../../utils/dom.js';
-import { formatarNumero } from '../../../utils/formatters.js';
-import { icone } from '../../../utils/icones.js';
-import { abrirModal } from '../../../utils/modal.js';
-import { perfilDoTreino } from '../../../utils/perfilTreino.js';
+import { gerarTreinosDoTrajetoEmLote, salvarTreinosDoTrajeto } from '../../application/trajetos.js';
+import { areaMensagem, executarComBotao, selecao } from '../../utils/componentes.js';
+import { h } from '../../utils/dom.js';
+import { formatarNumero } from '../../utils/formatters.js';
+import { icone } from '../../utils/icones.js';
+import { abrirModal } from '../../utils/modal.js';
+import { perfilDoTreino } from '../../utils/perfilTreino.js';
 
 /**
  * Modal "Criar vários treinos do trajeto": o usuário escolhe quantos (5, 10 ou 20) e os critérios que podem variar (estratégias

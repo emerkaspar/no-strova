@@ -1,7 +1,7 @@
 import { compararInicioRecente, tendenciaLinear } from '@no-strova/domain';
-import { h } from '../../../utils/dom.js';
-import { passoDoEixo } from '../../../utils/graficoLinha.js';
-import { formatarData, formatarNumero } from '../../../utils/formatters.js';
+import { h } from '../../utils/dom.js';
+import { passoDoEixo } from '../../utils/graficoLinha.js';
+import { formatarData, formatarNumero } from '../../utils/formatters.js';
 import { textoDeVariacao } from './textos.js';
 
 const NS = 'http://www.w3.org/2000/svg';

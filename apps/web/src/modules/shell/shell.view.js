@@ -17,6 +17,7 @@ import { render as renderPlano } from '../plano/plano.view.js';
 import { render as renderProgressao } from '../progressao/progressao.view.js';
 import { render as renderRecordes } from '../recordes/recordes.view.js';
 import { abrirWizard, wizardAberto } from '../onboarding/wizard.js';
+import { render as renderTrajetos } from '../trajetos/trajetos.view.js';
 import { render as renderTreinos } from '../treinos/treinos.view.js';
 import { criarCabecalho } from './cabecalho.js';
 import { criarEnviarTreinos } from './enviarTreinos.js';
@@ -31,6 +32,7 @@ const MENU = [
   { caminho: '#/progressao', rotulo: 'Progressão', icone: 'progressao' },
   { caminho: '#/recordes', rotulo: 'Recordes', icone: 'esporte' },
   { caminho: '#/treinos', rotulo: 'Treinos', icone: 'treinos' },
+  { caminho: '#/trajetos', rotulo: 'Trajetos', icone: 'rota' },
   { caminho: '#/equipamentos', rotulo: 'Equipamentos', rotuloCurto: 'Equip.', icone: 'ciclismo' },
   { caminho: '#/peso', rotulo: 'Saúde', icone: 'saude' },
   { caminho: '#/configuracao', rotulo: 'Configuração', icone: 'configuracao', soIcone: true },
@@ -66,6 +68,8 @@ function resolverRota(hash, admin) {
       return { menu: hash, render: renderEquipamentos, params: {} };
     case '#/treinos':
       return { menu: hash, render: renderTreinos, params: {} };
+    case '#/trajetos':
+      return { menu: hash, render: renderTrajetos, params: {} };
     case '#/peso':
       return { menu: hash, render: renderPeso, params: {} };
     case '#/configuracao':

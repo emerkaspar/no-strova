@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { h } from '../../../utils/dom.js';
-import { camadaBase } from '../../../utils/mapaTrajeto.js';
+import { h } from '../../utils/dom.js';
+import { camadaBase } from '../../utils/mapaTrajeto.js';
 
 const cssVar = (nome, padrao) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || padrao;
 

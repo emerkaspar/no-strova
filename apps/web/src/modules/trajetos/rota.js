@@ -1,9 +1,9 @@
-import { ajustarTrecho, carregarDetalhes, definirRota } from '../../../application/trajetos.js';
-import { areaMensagem, executarComBotao } from '../../../utils/componentes.js';
-import { h } from '../../../utils/dom.js';
-import { seletor } from '../../../utils/listaSuspensa.js';
-import { formatarData, formatarNumero } from '../../../utils/formatters.js';
-import { abrirModal } from '../../../utils/modal.js';
+import { ajustarTrecho, carregarDetalhes, definirRota } from '../../application/trajetos.js';
+import { areaMensagem, executarComBotao } from '../../utils/componentes.js';
+import { h } from '../../utils/dom.js';
+import { seletor } from '../../utils/listaSuspensa.js';
+import { formatarData, formatarNumero } from '../../utils/formatters.js';
+import { abrirModal } from '../../utils/modal.js';
 import { mapaDeCamadas, mapaEditorDeFaixa } from './mapa.js';
 import { kmTexto } from './textos.js';
 

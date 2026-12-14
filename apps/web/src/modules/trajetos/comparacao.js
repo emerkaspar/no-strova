@@ -1,7 +1,7 @@
 import { compararPassagens, ROTULOS_DAS_ZONAS } from '@no-strova/domain';
-import { carregarDetalhes } from '../../../application/trajetos.js';
-import { h } from '../../../utils/dom.js';
-import { formatarData, formatarDuracaoCurta, formatarNumero } from '../../../utils/formatters.js';
+import { carregarDetalhes } from '../../application/trajetos.js';
+import { h } from '../../utils/dom.js';
+import { formatarData, formatarDuracaoCurta, formatarNumero } from '../../utils/formatters.js';
 import { graficoSobreposto, suavizar } from './graficos.js';
 import { mapaDeCamadas } from './mapa.js';
 import { kmTexto, textoDeDesempenho, textoDeDiferenca, textoDeDiferencaDeTempo, textoDeVariacao } from './textos.js';

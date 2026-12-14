@@ -1,5 +1,5 @@
 import { SENSACOES } from '@no-strova/domain';
-import { formatarDuracaoCurta, formatarNumero } from '../../../utils/formatters.js';
+import { formatarDuracaoCurta, formatarNumero } from '../../utils/formatters.js';
 
 /** Métricas que o gráfico de evolução alterna. `invertido`: menor é melhor (o eixo vira, para o melhor ficar sempre em cima). */
 export function metricasDoEsporte(esporte) {

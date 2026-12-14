@@ -1,5 +1,5 @@
-import { passoDoEixo } from '../../../utils/graficoLinha.js';
-import { formatarData } from '../../../utils/formatters.js';
+import { passoDoEixo } from '../../utils/graficoLinha.js';
+import { formatarData } from '../../utils/formatters.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const L = 640;

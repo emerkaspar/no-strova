@@ -1,6 +1,6 @@
 import { contextoDaPassagem, ROTULOS_DO_CONTEXTO, tendenciaLinear } from '@no-strova/domain';
-import { h } from '../../../utils/dom.js';
-import { formatarData, formatarDuracaoCurta, formatarNumero } from '../../../utils/formatters.js';
+import { h } from '../../utils/dom.js';
+import { formatarData, formatarDuracaoCurta, formatarNumero } from '../../utils/formatters.js';
 import { criarHeroDoTrajeto } from './hero.js';
 import { criarComparacao } from './comparacao.js';
 import { graficoEvolucao } from './graficos.js';

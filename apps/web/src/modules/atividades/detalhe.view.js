@@ -19,7 +19,7 @@ import { cartaoComoFoi } from './feedbackModal.js';
 import { criarComparacao } from './comparacao.js';
 import { EVENTO_VINCULO } from './treinoDoDia.js';
 import { medalhasDaAtividade } from '../../application/medalhas.js';
-import { prepararEvolucaoDoTrajeto } from '../treinos/state.js';
+import { prepararEvolucaoDoTrajeto } from '../trajetos/state.js';
 
 /** Indicador no estilo dos recordes: ícone, rótulo, valor grande e nota no rodapé. */
 function indicador(rotulo, valor, nota, nomeIcone = 'atividades') {
@@ -593,7 +593,7 @@ export function render(raiz, sessao, { id }) {
         }, { trajetoNome: nomeDoTrajeto, equipamentoNome: nomeDoEquipamento(a.equipamentoId) }),
         // a evolução por trajeto existe para ciclismo e corrida (os esportes de Treinos)
         a.trajetoId && nomeDoTrajeto && (a.esporte === 'ciclismo' || a.esporte === 'corrida')
-          ? h('p', null, h('a', { href: '#/treinos', onClick: () => prepararEvolucaoDoTrajeto({ esporte: a.esporte, trajetoId: a.trajetoId }) }, `Ver a evolução em ${nomeDoTrajeto} →`))
+          ? h('p', null, h('a', { href: '#/trajetos', onClick: () => prepararEvolucaoDoTrajeto({ esporte: a.esporte, trajetoId: a.trajetoId }) }, `Ver a evolução em ${nomeDoTrajeto} →`))
           : null,
         aviso,
         medalhasEl,

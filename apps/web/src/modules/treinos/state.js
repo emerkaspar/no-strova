@@ -3,7 +3,7 @@
  * Os níveis ficam nas preferências do usuário; o resto é só da sessão (menos as seções recolhidas, guardadas no navegador).
  */
 
-/** Seções recolhíveis da aba "Treinos", na ordem em que aparecem. ("Trajetos de Treino" tem aba própria.) */
+/** Seções recolhíveis da aba "Treinos", na ordem em que aparecem. */
 export const SECOES = Object.freeze([
   { id: 'semana', rotulo: 'Esta semana' },
   { id: 'biblioteca', rotulo: 'Biblioteca' },
@@ -52,20 +52,9 @@ export const estadoTreinos = {
   semanaManualLiberada: false,
   /** seção para onde a tela deve rolar ao abrir (uma vez) */
   rolarPara: null,
-  /** seção Trajetos: o trajeto aberto, a métrica do gráfico, as passagens marcadas para comparar (até 2), o filtro de clima e a ordem da tabela */
-  trajetos: novoEstadoDosTrajetos(),
+  /** mensagem a mostrar ao abrir (uma vez): treino salvo a partir da página de trajetos */
+  aviso: null,
 };
-
-function novoEstadoDosTrajetos() {
-  return { aberto: null, metrica: 'desempenho', comparadas: [], ocultarClima: false, ordem: { campo: 'data', direcao: 'desc' } };
-}
-
-/** Prepara a tela de Treinos para abrir rolando até Trajetos, com o trajeto aberto (usado pelo detalhe da atividade). */
-export function prepararEvolucaoDoTrajeto({ esporte, trajetoId }) {
-  estadoTreinos.esporte = esporte;
-  estadoTreinos.trajetos = { ...novoEstadoDosTrajetos(), aberto: trajetoId };
-  estadoTreinos.rolarPara = 'trajetos';
-}
 
 export function reiniciarEstadoTreinos() {
   Object.assign(estadoTreinos, {
@@ -79,6 +68,6 @@ export function reiniciarEstadoTreinos() {
     recusados: [],
     desmarcadas: [],
     rolarPara: null,
-    trajetos: novoEstadoDosTrajetos(),
+    aviso: null,
   });
 }

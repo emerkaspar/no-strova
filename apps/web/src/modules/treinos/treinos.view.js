@@ -19,21 +19,19 @@ import { criarDetalheTreino } from './detalhe.js';
 import { criarPainelSemanaAutomatica } from './semanaAutomatica.js';
 import { criarSecaoSugestoes } from './sugestoes.js';
 import { estadoTreinos, salvarRecolhidas } from './state.js';
-import { criarSecaoTrajetos } from './trajetos/aba.js';
 
 /** Seções da página, na ordem em que aparecem; a barra fixa no topo leva a elas (como na Progressão). */
 const ANCORAS = [
   { id: 'semana', rotulo: 'Esta semana' },
   { id: 'biblioteca', rotulo: 'Biblioteca' },
   { id: 'meus', rotulo: 'Meus treinos' },
-  { id: 'trajetos', rotulo: 'Trajetos de Treino' },
 ];
 
 /** Quantos dias de histórico a sugestão considera (o suficiente para a regra de não repetir em 6 semanas). */
 const DIAS_DE_HISTORICO = 45;
 
 /**
- * Treinos, numa página só (sem abas): sugestões para a semana (por regras), a evolução nos trajetos do usuário, a biblioteca do sistema
+ * Treinos, numa página só (sem abas): sugestões para a semana (por regras), a biblioteca do sistema
  * (ciclismo e corrida, por foco e nível) e os treinos próprios, com construtor. As seções podem ser recolhidas (o app lembra)
  * e um índice fixo leva a cada uma. Cada treino pode ir para o plano ou para o relógio (.fit).
  */
@@ -52,21 +50,10 @@ export function render(raiz, sessao) {
   const semanaAutomatica = () => dados.preferencias?.planoIaAutomatico === true && temRecurso(sessao.perfil, RECURSOS.IA);
   const proprios = () => modelosProprios(dados.modelos);
   const mensagem = areaMensagem();
-  /** Seção Trajetos: criada uma vez (tem os próprios listeners) e reaproveitada a cada redesenho da página. */
-  const trajetos = criarSecaoTrajetos({
-    uid: sessao.uid,
-    esporte: estadoTreinos.esporte,
-    nivel,
-    // treino adaptado salvo: leva o usuário a "Meus treinos", onde ele já aparece com a tag do trajeto
-    aoCriarTreino: (r) => {
-      definirRecolhida('meus', false);
-      estadoTreinos.rolarPara = 'meus';
-      mensagem.mostrar(r?.salvos > 1 ? `${r.salvos} treinos salvos em Meus treinos, com o nome do trajeto.` : 'Treino salvo em Meus treinos, com o nome do trajeto.', 'ok');
-      desenhar();
-    },
-  });
-  cancelar.push(() => trajetos.destruir());
-
+  if (estadoTreinos.aviso) {
+    mensagem.mostrar(estadoTreinos.aviso, 'ok');
+    estadoTreinos.aviso = null;
+  }
   const cabecalho = h('div', { class: 'pagina-topo-grupo' });
   const controles = h('div', { class: 'treinos-controles' });
   /** Barra fixa com os controles (esporte e nível), sempre à mão ao rolar. */
@@ -114,10 +101,9 @@ export function render(raiz, sessao) {
   }
 
   /**
-   * Seção da página: um cartão com título (que recolhe e abre), ações à direita e o corpo; `fora` é o que fica logo abaixo do
-   * cartão (o painel de um trajeto), e some junto quando a seção é recolhida.
+   * Seção da página: um cartão com título (que recolhe e abre), ações à direita e o corpo.
    */
-  function secao(id, { titulo, acoes = null, corpo, fora = null }) {
+  function secao(id, { titulo, acoes = null, corpo }) {
     const recolhida = estaRecolhida(id);
     const corpoId = `treinos-corpo-${id}`;
     const botao = h(
@@ -136,12 +122,10 @@ export function render(raiz, sessao) {
       h('h2', null, titulo),
       h('span', { class: 'treinos-secao-seta', 'aria-hidden': 'true' }, '▾'),
     );
-    if (fora) fora.hidden = recolhida;
     return h(
       'section',
       { class: 'treinos-secao pilha', id: `treinos-${id}`, 'data-recolhida': String(recolhida) },
       h('div', { class: 'card' }, h('div', { class: 'bloco-topo' }, botao, acoes), h('div', { class: 'treinos-secao-corpo', id: corpoId, hidden: recolhida }, corpo)),
-      fora,
     );
   }
 
@@ -203,7 +187,7 @@ export function render(raiz, sessao) {
       paginaTopo({
         icone: 'treinos',
         titulo: 'Treinos',
-        subtitulo: 'Sugestões para a semana, a sua evolução em cada trajeto e uma biblioteca de treinos intervalados para ciclismo e corrida, por foco e nível. Escolha um treino, leve para o plano ou para o relógio, ou crie o seu.',
+        subtitulo: 'Sugestões para a semana e uma biblioteca de treinos intervalados para ciclismo e corrida, por foco e nível. Escolha um treino, leve para o plano ou para o relógio, ou crie o seu.',
       }),
       mensagem.el,
     );
@@ -303,7 +287,6 @@ export function render(raiz, sessao) {
   function desenharSecoes() {
     const esporte = estadoTreinos.esporte;
     const nomeEsporte = (ROTULO_ESPORTE[esporte] ?? esporte).toLowerCase();
-    trajetos.definirEsporte(esporte);
     const pronto = Object.values(carregou).every(Boolean);
     const carregando = h('p', { class: 'vazio', role: 'status' }, 'Carregando…');
 
@@ -396,14 +379,7 @@ export function render(raiz, sessao) {
         corpo: corpoMeus,
       }),
     );
-    // "Trajetos de Treino" vem depois das seções de treinos; o painel do trajeto escolhido abre logo abaixo dos badges
-    const painelTrajetos = h(
-      'div',
-      { class: 'pilha' },
-      h('section', { class: 'treinos-secao pilha', id: 'treinos-trajetos' }, h('div', { class: 'card' }, h('h2', null, 'Trajetos de Treino'), trajetos.el), trajetos.painelEl),
-    );
-
-    secoes.replaceChildren(painelTreinos, painelTrajetos);
+    secoes.replaceChildren(painelTreinos);
     observarSecoes();
   }
 
@@ -413,7 +389,7 @@ export function render(raiz, sessao) {
     desenharControles();
     desenharAberto();
     desenharSecoes();
-    // pedido de rolagem (vindo do detalhe da atividade ou do construtor): vale uma vez só
+    // pedido de rolagem (vindo de um treino recém-salvo): vale uma vez só
     const destino = estadoTreinos.rolarPara;
     if (destino) {
       estadoTreinos.rolarPara = null;

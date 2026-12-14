@@ -96,8 +96,11 @@ export function criarCabecalho(sessao, itens, { aoImportar, extra = null }) {
 
   function marcarAtivo(caminho) {
     for (const link of linksAbas) {
-      if (link.dataset.caminho === caminho) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
+      if (link.dataset.caminho === caminho) {
+        link.setAttribute('aria-current', 'page');
+        // a barra rola de lado no celular: o item da tela aberta fica à vista
+        link.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      } else link.removeAttribute('aria-current');
     }
     sinoAcao.marcarAtivo(caminho);
     contaAcao.marcarAtivo(caminho);

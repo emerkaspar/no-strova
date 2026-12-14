@@ -1,11 +1,11 @@
 import { descreverSegmento, ESTRATEGIA_RECORDE, ESTRATEGIAS_TRAJETO, FOCOS, FOCOS_PARA_TRAJETO, formatarSegundos, NIVEIS, resumirTreino, ROTULOS_DO_TERRENO } from '@no-strova/domain';
-import { gerarTreinoDoTrajeto, salvarTreinoDoTrajeto } from '../../../application/trajetos.js';
-import { areaMensagem, executarComBotao, selecao } from '../../../utils/componentes.js';
-import { h } from '../../../utils/dom.js';
-import { formatarNumero } from '../../../utils/formatters.js';
-import { icone } from '../../../utils/icones.js';
-import { abrirModal } from '../../../utils/modal.js';
-import { perfilDoTreino } from '../../../utils/perfilTreino.js';
+import { gerarTreinoDoTrajeto, salvarTreinoDoTrajeto } from '../../application/trajetos.js';
+import { areaMensagem, executarComBotao, selecao } from '../../utils/componentes.js';
+import { h } from '../../utils/dom.js';
+import { formatarNumero } from '../../utils/formatters.js';
+import { icone } from '../../utils/icones.js';
+import { abrirModal } from '../../utils/modal.js';
+import { perfilDoTreino } from '../../utils/perfilTreino.js';
 import { perfilDoTerreno } from './perfilTerreno.js';
 
 const minutosESegundos = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;

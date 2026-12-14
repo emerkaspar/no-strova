@@ -1,11 +1,11 @@
-import { carregarTerrenoDoTrajeto, carregarTrilhaDaAtividade, definirRota } from '../../../application/trajetos.js';
-import { areaMensagem, executarComBotao } from '../../../utils/componentes.js';
-import { h } from '../../../utils/dom.js';
+import { carregarTerrenoDoTrajeto, carregarTrilhaDaAtividade, definirRota } from '../../application/trajetos.js';
+import { areaMensagem, executarComBotao } from '../../utils/componentes.js';
+import { h } from '../../utils/dom.js';
 import { mapaEditorDeFaixa } from './mapa.js';
 import { seletorDeFaixa } from './cortador.js';
 import { textoDoResultado } from './rota.js';
-import { formatarNumero } from '../../../utils/formatters.js';
-import { icone } from '../../../utils/icones.js';
+import { formatarNumero } from '../../utils/formatters.js';
+import { icone } from '../../utils/icones.js';
 import { FAIXAS_DE_INCLINACAO, perfilDoTerreno } from './perfilTerreno.js';
 import { abrirTreinoAdaptado } from './treinoAdaptado.js';
 import { abrirTreinosEmLote } from './treinosEmLote.js';
