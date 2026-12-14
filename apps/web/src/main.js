@@ -25,6 +25,7 @@ import './styles/recordes.css';
 import './styles/trajetos.css';
 import './styles/notificacoes.css';
 import './styles/treinos.css';
+import './styles/equipamentos.css';
 import { aplicarTemaSalvo } from './utils/tema.js';
 
 aplicarTemaSalvo();

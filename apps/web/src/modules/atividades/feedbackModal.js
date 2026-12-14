@@ -10,6 +10,7 @@ import { formatarData, formatarDistancia, formatarDuracao } from '../../utils/fo
 import { icone } from '../../utils/icones.js';
 import { listaSuspensa, seletor } from '../../utils/listaSuspensa.js';
 import { abrirModal, confirmar } from '../../utils/modal.js';
+import { campoEquipamento } from '../equipamentos/seletor.js';
 import { analisarAtividadeLthr, montarResultadoLthr } from '../configuracao/resultadoLthr.js';
 import { abrirResumoDoTreino } from './resumoTreinoModal.js';
 import { OPCOES_ESPORTE, ROTULO_ESPORTE } from './textos.js';
@@ -308,6 +309,8 @@ export async function abrirFeedbackDaAtividade({ atividade, primeiraVez = false 
       atualizarExcluirTrajeto();
     }
     campoEsporte.addEventListener('change', desenharTrajetos);
+    const equipamento = campoEquipamento({ esporte: () => campoEsporte.value, data: () => a.data, atual: a.equipamentoId ?? null });
+    campoEsporte.addEventListener('change', equipamento.atualizar);
     const avisoTrajetos = h('small', { class: 'fb-marca-erro', role: 'alert', hidden: true }, 'Não foi possível carregar os seus trajetos agora. O trajeto desta atividade continua como está.');
     lerTrajetos(uid).then(
       (lista) => {
@@ -395,7 +398,7 @@ export async function abrirFeedbackDaAtividade({ atividade, primeiraVez = false 
         h('section', { class: 'fb-secao' }, h('div', { class: 'fb-secao-linha' }, h('h3', { class: 'fb-secao-titulo' }, 'Quão duro foi?'), legendaEsforco), esforco.raiz, h('div', { class: 'fb-escala' }, h('span', null, 'leve'), h('span', null, 'máximo'))),
         h('section', { class: 'fb-secao' }, h('h3', { class: 'fb-secao-titulo' }, 'O que marcou o treino?'), h('div', { class: 'fb-chips' }, ...chips), blocoDor),
         h('section', { class: 'fb-secao' }, h('div', { class: 'fb-secao-linha' }, h('h3', { class: 'fb-secao-titulo' }, 'Notas'), contador), notas),
-        h('section', { class: 'fb-secao' }, h('h3', { class: 'fb-secao-titulo' }, 'Marcações'), h('div', { class: 'fb-marcas' }, h('div', { class: 'fb-marca-bloco' }, cartaoLthr, botaoAnalise), cartaoTrajeto)),
+        h('section', { class: 'fb-secao' }, h('h3', { class: 'fb-secao-titulo' }, 'Marcações'), h('div', { class: 'fb-marcas' }, h('div', { class: 'fb-marca-bloco' }, cartaoLthr, botaoAnalise), cartaoTrajeto), equipamento.raiz),
         mensagem.el,
       ),
       h('footer', { class: 'fb-rodape' }, remover, h('span', { class: 'fb-rodape-espaco' }), cancelar, salvar),
@@ -429,6 +432,8 @@ export async function abrirFeedbackDaAtividade({ atividade, primeiraVez = false 
         pedido.trajeto = estado.trajetoId === '' ? null : { id: estado.trajetoId };
       }
 
+      if (equipamento.mudou()) pedido.equipamentoId = equipamento.valor();
+
       const temOutroDado = estado.rpe !== null || estado.etiquetas.size > 0 || notas.value.trim() !== '';
       if (estado.sensacao === null && temOutroDado) {
         mensagem.mostrar('Escolha como foi a sensação para salvar o registro.');
@@ -443,7 +448,7 @@ export async function abrirFeedbackDaAtividade({ atividade, primeiraVez = false 
           notas: notas.value,
         };
       }
-      if (!pedido.feedback && !('titulo' in pedido) && !('esporte' in pedido) && !('testeLthr' in pedido) && !('trajeto' in pedido)) {
+      if (!pedido.feedback && !('titulo' in pedido) && !('esporte' in pedido) && !('testeLthr' in pedido) && !('trajeto' in pedido) && !('equipamentoId' in pedido)) {
         fechar(undefined);
         return;
       }
@@ -510,12 +515,13 @@ export function dadosDaSensacao(feedback) {
  * Cartão "Como foi?" da página de detalhe: mostra o registro (ou convida a fazê-lo) e abre o modal para editar.
  * `aoSalvar(resultado)` recebe o que o servidor devolveu, para a tela se atualizar.
  */
-export function cartaoComoFoi(atividade, aoSalvar, { trajetoNome = null } = {}) {
+export function cartaoComoFoi(atividade, aoSalvar, { trajetoNome = null, equipamentoNome = null } = {}) {
   const f = atividade.feedback ?? null;
   const s = SENSACOES.find((x) => x.valor === f?.sensacao);
   const marcas = [
     atividade.testeLthr ? h('span', { class: 'fb-cartao-marca fb-cartao-marca-lthr' }, icone('fc', 14), 'Teste de LTHR') : null,
     trajetoNome ? h('span', { class: 'fb-cartao-marca' }, icone('rota', 14), trajetoNome) : null,
+    equipamentoNome ? h('span', { class: 'fb-cartao-marca' }, icone(atividade.esporte, 14), equipamentoNome) : null,
   ].filter(Boolean);
   const blocoMarcas = marcas.length > 0 ? h('div', { class: 'fb-cartao-etiquetas' }, ...marcas) : null;
   const rotuloEtiqueta = (id) => ETIQUETAS.find((e) => e.id === id)?.rotulo ?? id;

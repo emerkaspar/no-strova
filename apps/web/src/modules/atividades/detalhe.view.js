@@ -2,6 +2,7 @@ import { calcularHrss, condicaoDoClima, iconeDoClima, configVigenteEm, zonasPend
 import { calcularMelhoresEsforcos, excluirAtividade, obterUrlArquivo, renomearAtividade } from '../../core/functions.js';
 import { lerAtividade, lerSerieDetalhe, lerSerieFc, lerVoltas } from '../../infrastructure/atividadesRepo.js';
 import { lerConfig, lerConfigs } from '../../infrastructure/configsRepo.js';
+import { lerEquipamentos } from '../../infrastructure/equipamentosRepo.js';
 import { lerTreinoDaAtividade } from '../../infrastructure/planoRepo.js';
 import { lerTrajeto } from '../../infrastructure/trajetosRepo.js';
 import { areaMensagem } from '../../utils/componentes.js';
@@ -347,6 +348,7 @@ export function render(raiz, sessao, { id }) {
   let corDoMapa = 'alt'; // 'alt' | 'vel' | 'fc' ('padrao' = cor única, quando a atividade não tem nenhum dos dados): mantida ao redesenhar a tela
   let limparVisuais = () => {};
   let nomeDoTrajeto = null; // nome do trajeto de treino da atividade (lido uma vez; o modal atualiza)
+  let nomeDoEquipamento = () => null;
   let configDoHrss; // undefined = ainda não buscada; null = indisponível
   let treinoVinculado; // undefined = ainda não buscado; null = a atividade não está vinculada a um treino
   let recarregarComparacao = () => {}; // refaz a seção Planejado × Realizado (o vínculo pode mudar no modal "Como foi?")
@@ -359,6 +361,8 @@ export function render(raiz, sessao, { id }) {
       const [a, serie, detalhe] = await Promise.all([lerAtividade(id), lerSerieFc(id), lerSerieDetalhe(id)]);
       if (!ativa) return;
       if (a?.trajetoId) nomeDoTrajeto = (await lerTrajeto(a.trajetoId).catch(() => null))?.nome ?? null;
+      const equipamentos = await lerEquipamentos(sessao.uid).catch(() => []);
+      nomeDoEquipamento = (id) => equipamentos.find((q) => q.id === id)?.nome ?? null;
       if (!ativa) return;
       if (!a || a.userId !== sessao.uid) {
         raiz.replaceChildren(
@@ -582,9 +586,10 @@ export function render(raiz, sessao, { id }) {
           a.feedback = r.feedback ?? undefined;
           a.testeLthr = r.testeLthr || undefined;
           a.trajetoId = r.trajeto?.id ?? undefined;
+          a.equipamentoId = r.equipamentoId ?? null;
           nomeDoTrajeto = r.trajeto?.nome ?? null;
           if (ativa) desenhar(a, serie, detalhe, { calculando, carregandoDetalhe });
-        }, { trajetoNome: nomeDoTrajeto }),
+        }, { trajetoNome: nomeDoTrajeto, equipamentoNome: nomeDoEquipamento(a.equipamentoId) }),
         // a evolução por trajeto existe para ciclismo e corrida (os esportes de Treinos)
         a.trajetoId && nomeDoTrajeto && (a.esporte === 'ciclismo' || a.esporte === 'corrida')
           ? h('p', null, h('a', { href: '#/treinos', onClick: () => prepararEvolucaoDoTrajeto({ esporte: a.esporte, trajetoId: a.trajetoId }) }, `Ver a evolução em ${nomeDoTrajeto} →`))

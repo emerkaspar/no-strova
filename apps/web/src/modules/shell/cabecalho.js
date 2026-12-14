@@ -78,7 +78,7 @@ export function criarCabecalho(sessao, itens, { aoImportar, extra = null }) {
   const titulo = h('div', { class: 'topo-titulo' }, h('p', { class: 'topo-data' }, dataCurta()), h('p', { class: 'topo-saudacao' }, saudacao));
 
   // --- barra de abas (mobile); no desktop o menu fica na barra lateral (rail.js) ---
-  const linksAbas = itens.map((m) => h('a', { href: m.caminho, 'data-caminho': m.caminho }, icone(m.icone), h('span', null, m.rotulo)));
+  const linksAbas = itens.map((m) => h('a', { href: m.caminho, 'data-caminho': m.caminho, 'aria-label': m.rotulo }, icone(m.icone), h('span', null, m.rotuloCurto ?? m.rotulo)));
   const abas = h('nav', { class: 'barra-abas', 'aria-label': 'Principal (abas)' }, ...linksAbas);
 
   // --- importar (só o ícone; só no celular, no desktop o botão fica na barra lateral): abre o menu com as 3 opções ---

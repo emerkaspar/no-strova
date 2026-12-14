@@ -15,4 +15,6 @@ export interface ResultadoProcessamento {
   hrss: number | null;
   alertas: string[];
   jaExistia: boolean;
+  /** O equipamento escolhido não servia para o esporte do arquivo, então valeu o padrão. */
+  equipamentoIgnorado?: boolean;
 }

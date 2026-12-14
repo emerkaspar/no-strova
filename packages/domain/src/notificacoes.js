@@ -10,6 +10,7 @@ export const GRUPOS_NOTIFICACAO = Object.freeze({
   corpo: 'Corpo',
   desempenho: 'Desempenho',
   metas: 'Metas e provas',
+  equipamentos: 'Equipamentos',
   integracoes: 'Integrações',
   conta: 'Conta',
 });
@@ -28,6 +29,7 @@ export const TIPOS_NOTIFICACAO = Object.freeze({
   prazoMeta: { grupo: 'metas', rotulo: 'Prazo de meta', padrao: true },
   conquista: { grupo: 'metas', rotulo: 'Conquista atingida', padrao: true },
   recorde: { grupo: 'metas', rotulo: 'Recorde pessoal', padrao: true },
+  revisaoEquipamento: { grupo: 'equipamentos', rotulo: 'Revisão ou troca de equipamento', padrao: true },
   garminExpirando: { grupo: 'integracoes', rotulo: 'Chave do Garmin expirando', padrao: true },
   treinosAEnviar: { grupo: 'integracoes', rotulo: 'Treinos esperando envio', padrao: true },
   envioFalhou: { grupo: 'integracoes', rotulo: 'Falha no envio de treinos', padrao: true },
@@ -39,7 +41,7 @@ export const TIPOS_NOTIFICACAO = Object.freeze({
 });
 
 /** Tipos que viram push no celular por padrão (o usuário liga ou desliga cada um em Configuração). */
-export const TIPOS_COM_PUSH_PADRAO = Object.freeze(['treinoHoje', 'semanaIa', 'treinosAEnviar', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida']);
+export const TIPOS_COM_PUSH_PADRAO = Object.freeze(['treinoHoje', 'semanaIa', 'treinosAEnviar', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida', 'revisaoEquipamento']);
 
 export const PADROES_NOTIFICACAO = Object.freeze({
   intervaloPesoDias: 14,
@@ -259,6 +261,14 @@ export function montarNotificacao(tipo, ctx = {}) {
         mensagem: ctx.descricao || 'O trabalho está aparecendo.',
         rota: `#/atividades/${ctx.atividadeId}`,
         referencia: `${ctx.atividadeId}-${ctx.chave ?? 'rec'}`,
+      };
+    case 'revisaoEquipamento':
+      return {
+        ...base,
+        titulo: ctx.estado === 'vencido' ? `Hora de revisar ou trocar: ${ctx.nome}` : `Revisão chegando: ${ctx.nome}`,
+        mensagem: `${ctx.detalhe}. Registre a revisão ou a troca em Equipamentos.`,
+        rota: '#/equipamentos',
+        referencia: `${ctx.equipamentoId}-${ctx.ciclo}-${ctx.estado}`,
       };
     case 'garminExpirando':
       return {

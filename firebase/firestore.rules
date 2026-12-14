@@ -265,7 +265,7 @@ service cloud.firestore {
 
     function tiposNotificacaoValidos(t) {
       return t is map
-        && t.keys().hasOnly(['treinoHoje', 'treinoOntem', 'comoFoi', 'conflitoTreinos', 'pesar', 'medidas', 'testeLthr', 'provaChegando', 'prazoMeta', 'conquista', 'recorde', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida', 'contaAprovada', 'aguardandoAprovacao', 'rascunhoIa', 'semanaIa', 'sonoCarga', 'treinosAEnviar'])
+        && t.keys().hasOnly(['treinoHoje', 'treinoOntem', 'comoFoi', 'conflitoTreinos', 'pesar', 'medidas', 'testeLthr', 'provaChegando', 'prazoMeta', 'conquista', 'recorde', 'garminExpirando', 'envioFalhou', 'intervalsChaveInvalida', 'contaAprovada', 'aguardandoAprovacao', 'rascunhoIa', 'semanaIa', 'sonoCarga', 'treinosAEnviar', 'revisaoEquipamento'])
         && tipoNotifOk(t, 'treinoHoje')
         && tipoNotifOk(t, 'treinoOntem')
         && tipoNotifOk(t, 'comoFoi')
@@ -285,7 +285,8 @@ service cloud.firestore {
         && tipoNotifOk(t, 'rascunhoIa')
         && tipoNotifOk(t, 'semanaIa')
         && tipoNotifOk(t, 'sonoCarga')
-        && tipoNotifOk(t, 'treinosAEnviar');
+        && tipoNotifOk(t, 'treinosAEnviar')
+        && tipoNotifOk(t, 'revisaoEquipamento');
     }
 
     // Medidas corporais (fita métrica): um registro por dia (id uid_yyyymmdd). Cada medida é opcional, de 10 a 250 cm.
@@ -385,6 +386,12 @@ service cloud.firestore {
 
     // Trajetos de treino (nomes que o usuário cria para comparar esforços): o dono lê; só a callable salvarAtividade grava.
     match /trajetos/{id} {
+      allow read: if acessoLiberado() && donoDoRegistro();
+      allow write: if false;
+    }
+
+    // Equipamentos (bicicletas, tênis, peças): o dono lê; só as callables de equipamentos gravam (Admin SDK).
+    match /equipamentos/{id} {
       allow read: if acessoLiberado() && donoDoRegistro();
       allow write: if false;
     }

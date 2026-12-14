@@ -9,6 +9,7 @@ export {
   renomearAtividade,
   salvarAtividade,
 } from "./modules/atividades/atividades.functions";
+export { acaoNoEquipamento, excluirEquipamento, salvarEquipamento } from "./modules/equipamentos/equipamentos.functions";
 export { painelAdesao } from "./modules/adesao/adesao.functions";
 export { ajustarTrechoDaAtividade, definirRotaDoTrajeto } from "./modules/atividades/trajetos.functions";
 export { garminConectar, garminDesconectar, garminSincronizar, garminSituacao } from "./modules/garmin/garmin.functions";

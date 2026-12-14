@@ -7,6 +7,7 @@ import { render as renderAdmin } from '../admin/admin.view.js';
 import { render as renderDetalhe } from '../atividades/detalhe.view.js';
 import { render as renderAtividades } from '../atividades/lista.view.js';
 import { render as renderConfiguracao } from '../configuracao/configuracao.view.js';
+import { render as renderEquipamentos } from '../equipamentos/equipamentos.view.js';
 import { render as renderForma } from '../forma/forma.view.js';
 import { render as renderInicio } from '../inicio/inicio.view.js';
 import { render as renderNotificacoes } from '../notificacoes/notificacoes.view.js';
@@ -30,6 +31,7 @@ const MENU = [
   { caminho: '#/progressao', rotulo: 'Progressão', icone: 'progressao' },
   { caminho: '#/recordes', rotulo: 'Recordes', icone: 'esporte' },
   { caminho: '#/treinos', rotulo: 'Treinos', icone: 'treinos' },
+  { caminho: '#/equipamentos', rotulo: 'Equipamentos', rotuloCurto: 'Equip.', icone: 'ciclismo' },
   { caminho: '#/peso', rotulo: 'Saúde', icone: 'saude' },
   { caminho: '#/configuracao', rotulo: 'Configuração', icone: 'configuracao', soIcone: true },
 ];
@@ -60,6 +62,8 @@ function resolverRota(hash, admin) {
       return { menu: hash, render: renderRecordes, params: {} };
     case '#/progressao/conquistas': // as conquistas mudaram para a página de Recordes
       return { menu: '#/recordes', render: renderRecordes, params: {} };
+    case '#/equipamentos':
+      return { menu: hash, render: renderEquipamentos, params: {} };
     case '#/treinos':
       return { menu: hash, render: renderTreinos, params: {} };
     case '#/peso':

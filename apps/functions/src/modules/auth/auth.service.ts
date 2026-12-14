@@ -227,6 +227,7 @@ export async function atualizarUsuario(uid: string, entrada: EntradaAtualizacao)
 // Coleções de dados do usuário (todas guardam `userId`).
 const COLECOES_DO_USUARIO = [
   "atividades",
+  "equipamentos",
   "estresseDiario",
   "treinosPlanejados",
   "treinosModelos",

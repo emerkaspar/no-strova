@@ -1,22 +1,24 @@
+import { diaNoFuso, diasEntre } from "@no-strova/domain";
 import { logger } from "firebase-functions";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { REGIAO } from "../../shared/config";
 import { exigirAcesso } from "../../shared/guards";
 import { aplicarMudancaDeAtividade } from "../calibracao/calibracao.service";
+import { conferirRevisoes } from "../equipamentos/equipamentos.service";
 import { reagirAAtividade } from "../notificacoes/notificacoes.service";
 import { concederConquistasDoUsuario } from "../objetivos/objetivos.service";
 import { recalcularDia, reconstruirTudo } from "./estresse.service";
 
-const CAMPOS_DO_TRAJETO = new Set(["trajetoId", "trajetoTrecho", "trajetoVoltas"]);
+const CAMPOS_SEM_EFEITO = new Set(["trajetoId", "trajetoTrecho", "trajetoVoltas", "equipamentoId"]);
 
-/** A gravação mexeu só no trajeto da atividade (`trajetoId` e/ou `trajetoTrecho`)? Criar e excluir nunca são só trajeto. */
-function soMudouOTrajeto(antes: FirebaseFirestore.DocumentData | undefined, depois: FirebaseFirestore.DocumentData | undefined): boolean {
+/** A gravação mexeu só no trajeto ou no equipamento da atividade? Criar e excluir nunca entram aqui. */
+function soMudouMarcacao(antes: FirebaseFirestore.DocumentData | undefined, depois: FirebaseFirestore.DocumentData | undefined): boolean {
   if (!antes || !depois) return false;
   let mudouTrajeto = false;
   for (const campo of new Set([...Object.keys(antes), ...Object.keys(depois)])) {
     if (JSON.stringify(antes[campo]) === JSON.stringify(depois[campo])) continue;
-    if (!CAMPOS_DO_TRAJETO.has(campo)) return false;
+    if (!CAMPOS_SEM_EFEITO.has(campo)) return false;
     mudouTrajeto = true;
   }
   return mudouTrajeto;
@@ -28,9 +30,9 @@ function soMudouOTrajeto(antes: FirebaseFirestore.DocumentData | undefined, depo
  * para manter o resumo de calibração da estimativa de HRSS (1 leitura e 1 gravação, só quando a atividade conta).
  */
 export const onAtividadeWrite = onDocumentWritten({ document: "atividades/{id}", region: REGIAO }, async (event) => {
-  // trajeto e trecho do trajeto não entram no estresse, na calibração nem nos objetivos: refazer o trecho de um trajeto
-  // inteiro não deve acordar tudo isso para cada atividade
-  if (soMudouOTrajeto(event.data?.before.data(), event.data?.after.data())) return;
+  // trajeto e equipamento não entram no estresse, na calibração nem nos objetivos: refazer o trecho de um trajeto ou
+  // vincular atividades a um equipamento não deve acordar tudo isso para cada atividade
+  if (soMudouMarcacao(event.data?.before.data(), event.data?.after.data())) return;
   const dias = new Set<string>();
   for (const dados of [event.data?.before.data(), event.data?.after.data()]) {
     if (typeof dados?.userId === "string" && typeof dados?.data === "string") dias.add(`${dados.userId}|${dados.data}`);
@@ -60,6 +62,14 @@ export const onAtividadeWrite = onDocumentWritten({ document: "atividades/{id}",
       await reagirAAtividade(uid, event.params.id, antes, depois);
     } catch (err) {
       logger.error("Falha ao atualizar as notificações da atividade", err);
+    }
+    // só para treinos recentes: numa importação do histórico, a rotina diária faz a conferência uma vez
+    if (depois?.equipamentoId && typeof depois.data === "string" && diasEntre(depois.data, diaNoFuso(Date.now())) <= 3) {
+      try {
+        await conferirRevisoes(uid);
+      } catch (err) {
+        logger.error("Falha ao conferir as revisões de equipamento", err);
+      }
     }
   }
 });

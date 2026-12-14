@@ -13,6 +13,7 @@ import {
 import { Timestamp } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { db } from "../../shared/firebase";
+import { conferirRevisoes } from "../equipamentos/equipamentos.service";
 import { criarNotificacao, lerPreferenciasNotificacao } from "./notificacoes.service";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
@@ -143,6 +144,7 @@ export async function avisosDiarios(): Promise<void> {
     }
 
     criadas += await avisoDeSonoComCarga(uid, hoje, prefs);
+    criadas += await conferirRevisoes(uid, prefs);
 
     for (const prova of (await db.collection("provas").where("userId", "==", uid).where("data", ">=", hoje).get()).docs) {
       const dados = prova.data() as { nome?: string; data: string; local?: string };

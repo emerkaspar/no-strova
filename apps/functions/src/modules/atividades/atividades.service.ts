@@ -28,6 +28,7 @@ import { getStorage } from "firebase-admin/storage";
 import { logger } from "firebase-functions";
 import { HttpsError } from "firebase-functions/v2/https";
 import { db } from "../../shared/firebase";
+import { conferirRevisoes, equipamentoParaAtividadeNova, exigirEquipamentoDoEsporte } from "../equipamentos/equipamentos.service";
 import { ALERTAS, type ResultadoProcessamento } from "./atividades.types";
 import { climaDaAtividade } from "./clima.service";
 import { calcularCalorias, calcularEstresse } from "./estresse";
@@ -112,6 +113,8 @@ export interface PedidoArquivo {
   extensao: Extensao;
   esporte: string | null;
   zona: string | null;
+  /** Indefinido: aplica o equipamento padrão do esporte; `null`: nenhum. */
+  equipamentoId?: unknown;
   /** Origem externa do arquivo (sincronização); ela tem limite próprio e não consome a cota diária. */
   fonte?: FonteExterna;
 }
@@ -122,6 +125,7 @@ export function lerPedidoArquivo(dados: Record<string, unknown>, extensao: Exten
     extensao,
     esporte: esporteOpcional(dados.esporte),
     zona: zonaOpcional(dados.zona),
+    equipamentoId: dados.equipamentoId,
   };
 }
 
@@ -229,6 +233,7 @@ export async function processarArquivo(
     caloriasInformadas: null,
   });
 
+  const equipamento = await equipamentoParaAtividadeNova(uid, esporte, data, pedido.equipamentoId);
   const detalhe = reduzirSerieDetalhe(lido.amostras);
   const clima = await climaDaAtividade(lido.amostras, lido.inicioMs, resumo.duracaoS);
   const lote = db.batch();
@@ -251,6 +256,7 @@ export async function processarArquivo(
     zona,
     ...calorias,
     ...estresse,
+    equipamentoId: equipamento.equipamentoId,
     arquivoPath: arquivo.name,
     extensao: pedido.extensao,
     hashArquivo,
@@ -265,7 +271,13 @@ export async function processarArquivo(
   if (lido.voltas && lido.voltas.length >= 2) lote.set(ref.collection("series").doc("voltas"), { voltas: lido.voltas });
   await lote.commit();
 
-  return { atividadeId: pedido.atividadeId, hrss: estresse.hrss, alertas: estresse.alertas, jaExistia: false };
+  return {
+    atividadeId: pedido.atividadeId,
+    hrss: estresse.hrss,
+    alertas: estresse.alertas,
+    jaExistia: false,
+    ...(equipamento.ignorado ? { equipamentoIgnorado: true } : {}),
+  };
 }
 
 export async function criarManual(
@@ -300,6 +312,7 @@ export async function criarManual(
     caloriasInformadas: v.calorias,
   });
 
+  const equipamento = await equipamentoParaAtividadeNova(uid, v.esporte, v.data, entrada.equipamentoId);
   const ref = db.collection("atividades").doc();
   await ref.create({
     userId: uid,
@@ -316,6 +329,7 @@ export async function criarManual(
     zona: v.zona,
     ...calorias,
     ...estresse,
+    equipamentoId: equipamento.equipamentoId,
     arquivoPath: null,
     extensao: null,
     hashArquivo: null,
@@ -435,6 +449,7 @@ export interface EdicaoSalva {
   feedback: Record<string, unknown> | null;
   testeLthr: boolean;
   trajeto: { id: string; nome: string } | null;
+  equipamentoId: string | null;
 }
 
 /**
@@ -508,9 +523,19 @@ export async function salvarEdicaoDaAtividade(uid: string, atividadeId: string, 
       alteracoes.trajetoVoltas = FieldValue.delete();
     }
   }
+  if ("equipamentoId" in dados) {
+    alteracoes.equipamentoId =
+      dados.equipamentoId === null || dados.equipamentoId === "" ? null : await exigirEquipamentoDoEsporte(uid, dados.equipamentoId, esporte);
+  } else if ("esporte" in dados && esporte !== snap.get("esporte")) {
+    // o equipamento é do esporte antigo: vale o padrão do novo
+    alteracoes.equipamentoId = (await equipamentoParaAtividadeNova(uid, esporte, String(snap.get("data")), undefined)).equipamentoId;
+  }
   if (Object.keys(alteracoes).length === 0) throw new HttpsError("invalid-argument", "Nada para salvar.");
 
   await ref.update(alteracoes);
+  if ("equipamentoId" in alteracoes) {
+    await conferirRevisoes(uid).catch((err) => logger.error("Falha ao conferir as revisões de equipamento", err));
+  }
   const atual = (await ref.get()).data() ?? {};
   let trajetoFinal: { id: string; nome: string } | null = null;
   if (trajeto !== undefined) trajetoFinal = trajeto;
@@ -524,6 +549,7 @@ export async function salvarEdicaoDaAtividade(uid: string, atividadeId: string, 
     feedback: feedback === undefined ? (atual.feedback ?? null) : feedback,
     testeLthr: atual.testeLthr === true,
     trajeto: trajetoFinal,
+    equipamentoId: typeof atual.equipamentoId === "string" ? atual.equipamentoId : null,
   };
 }
 

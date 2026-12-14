@@ -1,6 +1,7 @@
 import { extensaoDoArquivo, importarArquivo, reprocessar } from '../../application/atividades.js';
 import { selecao } from '../../utils/componentes.js';
 import { h } from '../../utils/dom.js';
+import { campoEquipamento } from '../equipamentos/seletor.js';
 import { formatarNumero } from '../../utils/formatters.js';
 import { abrirFeedbackPorId } from './feedbackModal.js';
 import { OPCOES_ESPORTE, OPCOES_ZONA, TEXTO_ALERTA } from './textos.js';
@@ -15,6 +16,8 @@ export function painelImportar({ uid }) {
     rotulo: 'Esporte',
     opcoes: [{ valor: '', rotulo: 'Detectar pelo arquivo' }, ...OPCOES_ESPORTE],
   });
+  const equipamento = campoEquipamento({ esporte: () => esporte.select.value, novo: true });
+  esporte.select.addEventListener('change', equipamento.atualizar);
   const entrada = h('input', { id: 'imp-arquivos', type: 'file', accept: '.fit,.gpx,.tcx', multiple: true });
   const lista = h('ul', { class: 'lista-envios', 'aria-live': 'polite' });
 
@@ -33,9 +36,9 @@ export function painelImportar({ uid }) {
         status.className = 'mensagem-ok-texto';
         const hrss = resultado.hrss === null ? 'HRSS não calculado' : `HRSS ${formatarNumero(resultado.hrss, 1)}`;
         status.textContent = `Importado · ${hrss}`;
-        detalhes.replaceChildren(
-          ...(resultado.alertas ?? []).map((a) => h('small', { class: 'dica' }, TEXTO_ALERTA[a] ?? a)),
-        );
+        const textos = (resultado.alertas ?? []).map((a) => TEXTO_ALERTA[a] ?? a);
+        if (resultado.equipamentoIgnorado) textos.push('O equipamento escolhido não é deste esporte; foi usado o padrão.');
+        detalhes.replaceChildren(...textos.map((t) => h('small', { class: 'dica' }, t)));
       },
       erro(texto) {
         progresso.remove();
@@ -66,7 +69,8 @@ export function painelImportar({ uid }) {
       return;
     }
     try {
-      const resultado = await importarArquivo({ uid, arquivo, esporte: esporte.select.value, aoProgresso: item.progresso });
+      const equipamentoId = equipamento.valor();
+      const resultado = await importarArquivo({ uid, arquivo, esporte: esporte.select.value, equipamentoId, aoProgresso: item.progresso });
       item.ok(resultado);
       if (unico) perguntarComoFoi(resultado);
     } catch (err) {
@@ -78,6 +82,7 @@ export function painelImportar({ uid }) {
               atividadeId: err.atividadeId,
               extensao: err.extensao,
               esporte: esporte.select.value,
+              equipamentoId: equipamento.valor(),
               zona,
             });
             item.ok(resultado);
@@ -108,6 +113,7 @@ export function painelImportar({ uid }) {
       'Aceita .fit, .gpx e .tcx de até 15 MB. A data, a duração, a distância, a subida, a FC e as calorias vêm do arquivo.',
     ),
     esporte.raiz,
+    equipamento.raiz,
     h('div', { class: 'campo' }, h('label', { for: 'imp-arquivos' }, 'Arquivos'), entrada),
     lista,
   );
