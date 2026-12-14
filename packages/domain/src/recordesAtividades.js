@@ -62,9 +62,22 @@ export const CAMPOS_DE_RECORDE = Object.freeze({
   elevacao: 'altimetriaM',
   hrss: 'hrss',
   fcMax: 'fcMax',
+  velocidadeMax: 'velocidadeMaxKmh',
+  velocidadeMedia: 'velocidadeMediaKmh',
   potencia: 'potenciaMediaW',
   potencia20min: 'potenciaMax20minW',
 });
+
+/** Uma atividade curta demais não disputa a velocidade média: um trecho de poucos minutos não representa o treino. */
+const DURACAO_MINIMA_DA_MEDIA_S = 600;
+
+/** O valor de um campo de recorde; a velocidade média não fica guardada, sai da distância e do tempo. */
+function valorDoCampo(atividade, campo) {
+  if (campo !== 'velocidadeMediaKmh') return atividade[campo];
+  const tempo = atividade.tempoMovimentoS > 0 ? atividade.tempoMovimentoS : atividade.duracaoS;
+  const ms = velocidadeMediaMs(atividade);
+  return ms !== null && tempo >= DURACAO_MINIMA_DA_MEDIA_S ? Math.round(ms * 36) / 10 : null;
+}
 
 /**
  * Recorde de cada campo: a atividade de maior valor (só vale valor acima de zero; no empate fica a mais antiga).
@@ -75,7 +88,7 @@ export function recordesDasAtividades(atividades) {
   for (const [id, campo] of Object.entries(CAMPOS_DE_RECORDE)) {
     let melhor = null;
     for (const a of atividades) {
-      const v = a[campo];
+      const v = valorDoCampo(a, campo);
       if (!Number.isFinite(v) || v <= 0) continue;
       if (melhor === null || v > melhor.valor || (v === melhor.valor && a.data < melhor.atividade.data)) melhor = { valor: v, atividade: a };
     }
@@ -93,11 +106,12 @@ export function recordesDasAtividades(atividades) {
  * @param {{ menorVence?: boolean, aceitaZero?: boolean, limite?: number }} [opcoes]
  */
 export function rankingDasAtividades(atividades, campo, { menorVence = false, aceitaZero = false, limite = 10 } = {}) {
+  const v = (a) => valorDoCampo(a, campo);
   return atividades
-    .filter((a) => Number.isFinite(a[campo]) && (aceitaZero || a[campo] > 0) && !(campo === 'ventoKmh' && a[campo] <= 0))
-    .sort((a, b) => (a[campo] === b[campo] ? String(a.data).localeCompare(String(b.data)) : menorVence ? a[campo] - b[campo] : b[campo] - a[campo]))
+    .filter((a) => Number.isFinite(v(a)) && (aceitaZero || v(a) > 0) && !(campo === 'ventoKmh' && v(a) <= 0))
+    .sort((a, b) => (v(a) === v(b) ? String(a.data).localeCompare(String(b.data)) : menorVence ? v(a) - v(b) : v(b) - v(a)))
     .slice(0, limite)
-    .map((atividade, i) => ({ posicao: i + 1, valor: atividade[campo], atividade }));
+    .map((atividade, i) => ({ posicao: i + 1, valor: v(atividade), atividade }));
 }
 
 /** Velocidade média em m/s: distância ÷ tempo em movimento (ou a duração, sem ele); null sem distância ou tempo. */

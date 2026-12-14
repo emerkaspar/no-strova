@@ -29,7 +29,7 @@ describe('tempoNasZonasDaAtividade', () => {
 
 describe('zonasPendentes / atividadePrecisaCompletar', () => {
   const versoes = { versaoDosEsforcos: 2, versaoDoDetalhe: 1 };
-  const pronta = { origem: 'arquivo', melhoresEsforcosEm: 2, detalheEm: 1, zonasEm: VERSAO_DAS_ZONAS, zonasConfigId: 'c1', configIdUsada: 'c1', tempoZonasS: [1, 2, 3, 4, 5] };
+  const pronta = { origem: 'arquivo', melhoresEsforcosEm: 2, detalheEm: 1, zonasEm: VERSAO_DAS_ZONAS, zonasConfigId: 'c1', configIdUsada: 'c1', tempoZonasS: [1, 2, 3, 4, 5], velocidadeMaxKmh: null };
 
   it('atividade completa não tem pendência', () => {
     expect(zonasPendentes(pronta)).toBe(false);
@@ -40,6 +40,7 @@ describe('zonasPendentes / atividadePrecisaCompletar', () => {
     expect(zonasPendentes({ ...pronta, zonasEm: undefined })).toBe(true);
     expect(zonasPendentes({ ...pronta, configIdUsada: 'c2' })).toBe(true);
     expect(atividadePrecisaCompletar({ ...pronta, melhoresEsforcosEm: 1 }, versoes)).toBe(true);
+    expect(atividadePrecisaCompletar({ ...pronta, velocidadeMaxKmh: undefined }, versoes)).toBe(true);
   });
 
   it('sem configuração dos dois lados não fica pendente para sempre', () => {

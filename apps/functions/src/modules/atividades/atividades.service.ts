@@ -24,6 +24,7 @@ import {
   VERSAO_DAS_ZONAS,
   VERSAO_DO_DETALHE,
   VERSAO_DOS_ESFORCOS,
+  velocidadeMaximaKmh,
   ZONAS,
 } from "@no-strova/domain";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
@@ -273,6 +274,7 @@ export async function processarArquivo(
     data,
     ...resumo,
     ...melhoresEsforcos(lido.amostras),
+    velocidadeMaxKmh: velocidadeMaximaKmh(lido.amostras, esporte),
     ...resumirPotencia(lido.amostras, esporte, { pesoKg: config?.pesoKg ?? null }),
     ...clima,
     melhoresEsforcosEm: VERSAO_DOS_ESFORCOS,
@@ -709,7 +711,10 @@ export async function calcularMelhoresEsforcosDoUsuario(
   let processadas = 0;
   for (const doc of pendentes.slice(0, limite)) {
     const a = doc.data();
-    const precisaDoArquivo = a.melhoresEsforcosEm !== VERSAO_DOS_ESFORCOS || a.detalheEm !== VERSAO_DO_DETALHE;
+    const calculoAntigo = a.melhoresEsforcosEm !== VERSAO_DOS_ESFORCOS;
+    // atividades anteriores à velocidade máxima releem o arquivo só por ela: esforços, potência e clima ficam como estão
+    const precisaDoArquivo = calculoAntigo || a.detalheEm !== VERSAO_DO_DETALHE || a.velocidadeMaxKmh === undefined;
+    let velocidadeMax: number | null = null;
     let tempos: ReturnType<typeof melhoresEsforcos> | null = null;
     let potencia: ReturnType<typeof resumirPotencia> | null = null;
     let clima: Awaited<ReturnType<typeof climaDaAtividade>> | null = null;
@@ -719,10 +724,13 @@ export async function calcularMelhoresEsforcosDoUsuario(
       try {
         const [conteudo] = await getStorage().bucket().file(a.arquivoPath as string).download();
         const lido = await lerArquivo(conteudo, a.extensao as Extensao);
-        tempos = melhoresEsforcos(lido.amostras);
-        const inicioMs = (a.inicio as Timestamp).toMillis();
-        clima = await climaDaAtividade(lido.amostras, inicioMs, a.duracaoS as number);
-        potencia = resumirPotencia(lido.amostras, a.esporte as string, { pesoKg: configVigenteEm(configs, a.data as string)?.pesoKg ?? null });
+        velocidadeMax = velocidadeMaximaKmh(lido.amostras, a.esporte as string);
+        if (calculoAntigo) {
+          tempos = melhoresEsforcos(lido.amostras);
+          const inicioMs = (a.inicio as Timestamp).toMillis();
+          clima = await climaDaAtividade(lido.amostras, inicioMs, a.duracaoS as number);
+          potencia = resumirPotencia(lido.amostras, a.esporte as string, { pesoKg: configVigenteEm(configs, a.data as string)?.pesoKg ?? null });
+        }
         detalhe = reduzirSerieDetalhe(lido.amostras);
         voltas = lido.voltas ?? [];
       } catch (err) {
@@ -743,6 +751,7 @@ export async function calcularMelhoresEsforcosDoUsuario(
     const novosTempos = tempos ?? (a.melhoresEsforcosEm === VERSAO_DOS_ESFORCOS ? {} : semTempos);
     lote.update(doc.ref, {
       ...novosTempos,
+      ...(precisaDoArquivo ? { velocidadeMaxKmh: velocidadeMax } : {}),
       ...(potencia ?? {}),
       ...(clima ?? {}),
       melhoresEsforcosEm: VERSAO_DOS_ESFORCOS,

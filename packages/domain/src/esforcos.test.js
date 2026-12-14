@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esforcosDoEsporte, melhoresEsforcos, melhoresEsforcosDasAtividades, VERSAO_DOS_ESFORCOS } from './esforcos.js';
+import { esforcosDoEsporte, melhoresEsforcos, melhoresEsforcosDasAtividades, velocidadeMaximaKmh, VERSAO_DOS_ESFORCOS } from './esforcos.js';
 
 /** Amostras a cada 10 s em velocidade constante (m/s), com distância acumulada em metros. */
 function amostras(velocidade, duracaoS) {
@@ -57,5 +57,19 @@ describe('melhoresEsforcosDasAtividades', () => {
     expect(r.melhor5k.atividade.id).toBe('b');
     expect(r.melhor1k.atividade.id).toBe('b');
     expect(r.melhor21k).toBeNull();
+  });
+});
+
+describe('velocidadeMaximaKmh', () => {
+  const amostras = (vels) => vels.map((vel, i) => ({ t: i, vel }));
+
+  it('ignora um pico isolado e o que passa do teto do esporte', () => {
+    expect(velocidadeMaximaKmh(amostras([8, 9, 28, 10, 10, 10]), 'ciclismo')).toBe(36);
+    expect(velocidadeMaximaKmh(amostras([4, 4, 4, 15, 15, 15]), 'corrida')).toBe(14.4);
+  });
+
+  it('sem velocidade no arquivo, usa a distância; sem nada, null', () => {
+    expect(velocidadeMaximaKmh([0, 5, 10, 15].map((t, i) => ({ t, dist: [0, 25, 75, 100][i] })), 'ciclismo')).toBe(36);
+    expect(velocidadeMaximaKmh([{ t: 0 }, { t: 1 }], 'ciclismo')).toBeNull();
   });
 });

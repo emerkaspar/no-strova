@@ -135,3 +135,39 @@ export function melhoresEsforcosDasAtividades(atividades) {
 export function ritmoDoEsforco(tempoS, metros) {
   return Number.isFinite(tempoS) && tempoS > 0 ? Math.round((tempoS / metros) * 1000) : null;
 }
+
+/** Acima disso (km/h) o ponto é falha de GPS ou de sensor. */
+const TETO_DE_VELOCIDADE_KMH = Object.freeze({ ciclismo: 110, corrida: 40 });
+const LACUNA_MAXIMA_DA_VELOCIDADE_S = 30;
+const JANELA_DA_DISTANCIA_S = 5;
+
+/**
+ * Maior velocidade da atividade (km/h, uma casa), ou null sem dado. Com velocidade no arquivo, vale a mediana de 3
+ * amostras seguidas, para um ponto isolado errado não virar recorde; sem ela, a distância percorrida em 5 s ou mais.
+ * @param {Array<{ t: number, vel?: number, dist?: number, lat?: number, lon?: number }>} amostras
+ * @param {string} [esporte]
+ */
+export function velocidadeMaximaKmh(amostras, esporte) {
+  const teto = TETO_DE_VELOCIDADE_KMH[esporte] ?? TETO_DE_VELOCIDADE_KMH.ciclismo;
+  let maxima = 0;
+  const considerar = (ms) => {
+    const kmh = ms * 3.6;
+    if (kmh > maxima && kmh <= teto) maxima = kmh;
+  };
+  const comVelocidade = amostras.filter((a) => Number.isFinite(a.t) && Number.isFinite(a.vel));
+  if (comVelocidade.length >= 3) {
+    for (let i = 1; i < comVelocidade.length - 1; i++) {
+      if (comVelocidade[i + 1].t - comVelocidade[i - 1].t > LACUNA_MAXIMA_DA_VELOCIDADE_S) continue;
+      considerar([comVelocidade[i - 1].vel, comVelocidade[i].vel, comVelocidade[i + 1].vel].sort((x, y) => x - y)[1]);
+    }
+  } else {
+    const pontos = distanciaAcumulada(amostras);
+    let i = 0;
+    for (let j = 1; j < pontos.length; j++) {
+      while (i + 1 < j && pontos[j].t - pontos[i + 1].t >= JANELA_DA_DISTANCIA_S) i++;
+      const dt = pontos[j].t - pontos[i].t;
+      if (dt >= JANELA_DA_DISTANCIA_S && dt <= LACUNA_MAXIMA_DA_VELOCIDADE_S) considerar((pontos[j].d - pontos[i].d) / dt);
+    }
+  }
+  return maxima > 0 ? Math.round(maxima * 10) / 10 : null;
+}

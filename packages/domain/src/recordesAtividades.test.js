@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rankingDasAtividades } from './recordesAtividades.js';
+import { recordesDasAtividades, rankingDasAtividades } from './recordesAtividades.js';
 
 const atv = (id, data, extra) => ({ id, data, ...extra });
 
@@ -30,5 +30,16 @@ describe('rankingDasAtividades', () => {
     const lista = [atv('a', '2026-01-01', { hrss: 1 }), atv('b', '2026-01-02', { hrss: 2 })];
     rankingDasAtividades(lista, 'hrss');
     expect(lista.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('recorde de velocidade média', () => {
+  it('sai da distância e do tempo, e ignora atividade com menos de 10 minutos', () => {
+    const r = recordesDasAtividades([
+      { data: '2026-01-01', distanciaM: 30000, tempoMovimentoS: 3600 },
+      { data: '2026-01-02', distanciaM: 5000, tempoMovimentoS: 300 },
+    ]);
+    expect(r.velocidadeMedia.valor).toBe(30);
+    expect(r.velocidadeMax).toBeNull();
   });
 });

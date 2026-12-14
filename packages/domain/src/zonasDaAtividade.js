@@ -39,10 +39,10 @@ export function zonasPendentes(atividade) {
   return atividade.zonasEm !== VERSAO_DAS_ZONAS || (atividade.zonasConfigId ?? null) !== (atividade.configIdUsada ?? null);
 }
 
-/** Tem algo derivado do arquivo para calcular (melhores esforços, série detalhada ou zonas). */
+/** Tem algo derivado do arquivo para calcular (melhores esforços, velocidade máxima, série detalhada ou zonas). */
 export function atividadePrecisaCompletar(atividade, { versaoDosEsforcos, versaoDoDetalhe }) {
   if (atividade?.origem !== 'arquivo') return false;
-  return atividade.melhoresEsforcosEm !== versaoDosEsforcos || atividade.detalheEm !== versaoDoDetalhe || zonasPendentes(atividade);
+  return atividade.melhoresEsforcosEm !== versaoDosEsforcos || atividade.detalheEm !== versaoDoDetalhe || atividade.velocidadeMaxKmh === undefined || zonasPendentes(atividade);
 }
 
 const soma = (v) => v.reduce((a, b) => a + b, 0);
