@@ -268,7 +268,10 @@ export function serieComProjecao({ realizado, treinos, configs, hoje, ate, calib
   const estresses = estressesParaProjecao({ realizado, treinos, configs, hoje, calibracao, ritmo, ate: limite });
   const origens = new Map(estresses.map((e) => [e.data, e.origem]));
   // calcularSerieForma nunca termina antes do último estresse: corta no limite pedido
-  return calcularSerieForma(estresses, { ate: limite })
+  // a Forma de hoje só passa a incluir o dia quando há treino feito (o apenas planejado não conta)
+  const feitoHoje = (realizado ?? []).some((d) => d.data === hoje && d.estresse > 0);
+  const diasPrevistos = estresses.filter((e) => e.data > hoje && e.origem === 'planejado').map((e) => e.data);
+  return calcularSerieForma(estresses, { ate: limite, diaFeito: feitoHoje ? hoje : undefined, diasPrevistos })
     .filter((d) => d.data <= limite)
     .map((d) => ({ ...d, projetado: d.data > hoje, origem: origens.get(d.data) ?? null }));
 }
@@ -310,9 +313,12 @@ export function avaliarMeta(serie, meta, hoje) {
   const dia = serie.find((d) => d.data === meta.dataAlvo);
   const base = { formaAlvo: meta.formaAlvo, dataAlvo: meta.dataAlvo, dias: diasEntre(hoje, meta.dataAlvo) };
   if (!dia) return { ...base, estado: 'sem-dados', formaProjetada: null, diferenca: null };
-  const diferenca = dia.forma - meta.formaAlvo;
+  // Forma com que se chega no dia (fim da véspera): o treino do próprio dia não conta
+  const vespera = serie.find((d) => d.data === somarDias(meta.dataAlvo, -1));
+  const forma = vespera ? vespera.fitness - vespera.fadiga : dia.forma;
+  const diferenca = forma - meta.formaAlvo;
   const estado = Math.abs(diferenca) <= TOLERANCIA_META ? 'atinge' : diferenca < 0 ? 'abaixo' : 'acima';
-  return { ...base, estado, formaProjetada: dia.forma, diferenca };
+  return { ...base, estado, formaProjetada: forma, diferenca };
 }
 
 /**

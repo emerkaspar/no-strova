@@ -121,7 +121,7 @@ export async function sugerirAlimentacaoDoUsuario(uid: string, bruto: Record<str
   for (const d of estresseSnap.docs) estresse.set(d.get("data") as string, Number(d.get("estresse")) || 0);
   const serie = calcularSerieForma(
     [...estresse].map(([data, valor]) => ({ data, estresse: valor })),
-    { ate: hoje },
+    { ate: hoje, diaFeito: hoje },
   );
   const forma = serie[serie.length - 1] ?? null;
 

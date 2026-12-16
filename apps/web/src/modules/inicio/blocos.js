@@ -74,11 +74,11 @@ function botaoDoClima(motivo, aoBuscar) {
  * descansada = azul, transição = rosa, sobrecarga = vermelho, cada uma com seu ícone) e quatro dados menores. A frase e a explicação
  * das zonas ficam no hint do chip e do número. Ver destaqueDoInicio.
  */
-export function blocoForma({ serie, carregou, semHrss = false, clima = null, climaMotivo = null, aoBuscarClima = () => {} }) {
+export function blocoForma({ serie, amanha = null, carregou, semHrss = false, clima = null, climaMotivo = null, aoBuscarClima = () => {} }) {
   if (!carregou) {
     return h('section', { class: 'hero hero-modo-vazio', 'aria-label': 'Destaque do dia' }, h('p', { class: 'hero-rotulo' }, 'Hoje'), h('p', { class: 'hero-texto' }, 'Carregando…'));
   }
-  const d = destaqueDoInicio(serie, { semHrss });
+  const d = destaqueDoInicio(serie, { semHrss, amanha });
   const cta = d.cta.href
     ? h('a', { class: 'btn-hero', href: d.cta.href }, d.cta.rotulo)
     : h('button', { class: 'btn-hero', type: 'button', onClick: pedirImportacao }, d.cta.rotulo);

@@ -114,7 +114,7 @@ async function avisoDeSonoComCarga(uid: string, hoje: string, prefs: Awaited<Ret
     data: d.get("data") as string,
     estresse: d.get("estresse") as number,
   }));
-  const serie = calcularSerieForma(estresse, { ate: hoje });
+  const serie = calcularSerieForma(estresse, { ate: hoje, diaFeito: hoje });
   if (serie.length === 0) return 0;
   const { avisar, motivo } = avisoSonoCarga({ sonoUltimoS: sono, forma: serie[serie.length - 1].forma });
   if (!avisar) return 0;

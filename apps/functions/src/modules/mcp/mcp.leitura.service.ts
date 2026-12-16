@@ -99,7 +99,7 @@ export async function perfilDoAtleta(uid: string) {
 export async function estadoAtual(uid: string) {
   const hoje = hojeNoApp();
   const [dias, recentes, bemEstar, pref] = await Promise.all([estresseDiarioDe(uid), atividadesDe(uid, somarDias(hoje, -14)), bemEstarRecente(uid, hoje), preferenciasDe(uid)]);
-  const serie = calcularSerieForma(dias, { ate: hoje });
+  const serie = calcularSerieForma(dias, { ate: hoje, diaFeito: hoje });
   const ponto = (d: (typeof serie)[number]) => ({ data: d.data, estresse: Math.round(d.estresse), condicionamento: um(d.fitness), fadiga: um(d.fadiga), forma: um(d.forma) });
   const feedback = resumirFeedbacks(recentes as never, hoje);
   return {

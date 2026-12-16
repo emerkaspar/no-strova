@@ -263,7 +263,7 @@ export async function sugerirTreinosDoUsuario(uid: string, bruto: Record<string,
   const nivelPref = prefSnap.data()?.nivelTreinos;
   const nivel: string = nivelPref === "iniciante" || nivelPref === "avancado" ? nivelPref : "intermediario";
   const dias = estresseSnap.docs.map((d) => ({ data: d.data().data as string, estresse: Number(d.data().estresse) || 0 }));
-  const serie = calcularSerieForma(dias, { ate: hoje });
+  const serie = calcularSerieForma(dias, { ate: hoje, diaFeito: hoje });
   const hojeForma = serie[serie.length - 1] ?? null;
   // sensação ruim ou dor recorrente nos últimos dias baixam o teto de carga (o sistema descarta o que passar dele)
   // o piso da carga base vem do nível do perfil e das horas por semana que o usuário informou neste pedido
@@ -438,7 +438,7 @@ export async function sugerirTreinoUnicoDoUsuario(uid: string, bruto: Record<str
   }
 
   const dias = estresseSnap.docs.map((d) => ({ data: d.data().data as string, estresse: Number(d.data().estresse) || 0 }));
-  const serie = calcularSerieForma(dias, { ate: hoje });
+  const serie = calcularSerieForma(dias, { ate: hoje, diaFeito: hoje });
   const estado = serie[serie.length - 1] ?? null;
   const bemEstar = await bemEstarRecente(uid, hoje);
   const fatorFeedback = (fatorDeCargaPorFeedback(feedback) ?? 1) * (bemEstar.fator ?? 1); // feedback e sono baixam a carga e travam o treino intenso
@@ -1187,7 +1187,7 @@ export async function sugerirPlanoAnualDoUsuario(uid: string, bruto: Record<stri
   const semanas: SemanaDoContexto[] = contextoDasSemanas(ctxSemanas as never);
   if (semanas.every((s) => s.livres.length === 0)) throw new HttpsError("failed-precondition", "Não há dia livre nas próximas semanas para sugerir treinos.");
 
-  const serie = calcularSerieForma(dias, { ate: hoje });
+  const serie = calcularSerieForma(dias, { ate: hoje, diaFeito: hoje });
   const estado = serie[serie.length - 1] ?? null;
   const menu = menuParaIa({ esporte, nivel, configEm, hoje, proprios });
 

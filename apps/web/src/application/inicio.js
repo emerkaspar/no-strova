@@ -34,9 +34,11 @@ function variacaoEm7Dias(serie, campo) {
  * A Forma de hoje é Fitness − Fadiga de ontem (regra do Elevate). Por isso "Forma amanhã" (Fitness − Fadiga de
  * hoje) mostra o efeito do treino de hoje.
  * @param {import('@no-strova/domain').DiaForma[]} serie série até hoje (último item = hoje)
- * @param {{ semHrss?: boolean }} [opcoes] `semHrss`: há atividades, mas nenhuma com HRSS calculado
+ * @param {{ semHrss?: boolean, amanha?: { forma: number }|null }} [opcoes] `semHrss`: há atividades, mas nenhuma com
+ *   HRSS calculado; `amanha`: o dia de amanhã na projeção do gráfico (já com o treino previsto). Sem ele, a Forma
+ *   de amanhã é Fitness − Fadiga de hoje.
  */
-export function destaqueDoInicio(serie, { semHrss = false } = {}) {
+export function destaqueDoInicio(serie, { semHrss = false, amanha = null } = {}) {
   if (serie.length === 0) {
     return semHrss
       ? { tipo: 'vazio', rotulo: 'Hoje', titulo: 'Falta a FC', texto: 'Cadastre a sua FC máxima, de repouso e o LTHR para ver a sua forma.', cta: { rotulo: 'Configurar FC', href: '#/configuracao' } }
@@ -45,7 +47,7 @@ export function destaqueDoInicio(serie, { semHrss = false } = {}) {
 
   const hoje = serie[serie.length - 1];
   const faixa = faixaDaForma(hoje.forma);
-  const formaAmanha = hoje.fitness - hoje.fadiga;
+  const formaAmanha = amanha?.forma ?? hoje.fitness - hoje.fadiga;
   const dias = diasDesdeUltimoTreino(serie);
   const cargaDoUltimo = dias === null ? null : serie[serie.length - 1 - dias].estresse;
 

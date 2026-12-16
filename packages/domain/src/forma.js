@@ -3,7 +3,10 @@
  *
  *   Fitness(d) = Fitness(d−1) + (estresse(d) − Fitness(d−1)) × (1 − e^(−1/42))
  *   Fadiga(d)  = Fadiga(d−1)  + (estresse(d) − Fadiga(d−1))  × (1 − e^(−1/7))
- *   Forma(d)   = Fitness(d−1) − Fadiga(d−1)        ← a Forma de hoje usa os valores de ONTEM
+ *   Forma(d)   = Fitness(d−1) − Fadiga(d−1)        ← a Forma de um dia usa os valores de ONTEM
+ *
+ * Exceções, em que a Forma do dia já inclui o treino dele: hoje, se o treino foi feito (`diaFeito`), e os dias
+ * futuros com treino previsto (`diasPrevistos`, na projeção).
  *
  * A série começa um dia antes da primeira atividade, com tudo em 0. Dias sem treino têm estresse 0.
  * Funções puras, sem Firebase e sem DOM.
@@ -106,11 +109,12 @@ export function diasEntre(inicioIso, fimIso) {
 /**
  * Série diária de Fitness, Fadiga e Forma.
  * @param {Array<{ data: string, estresse: number }>} estresseDiario dias com treino, em qualquer ordem
- * @param {{ ate?: string }} [opcoes] última data da série (padrão: a do último treino); se for depois
+ * @param {{ ate?: string, diaFeito?: string, diasPrevistos?: string[] }} [opcoes] `diaFeito` e `diasPrevistos`: ver acima.
+ *   `ate` é a última data da série (padrão: a do último treino); se for depois
  *   do último treino, a série segue com estresse 0 (Fitness e Fadiga decaem)
  * @returns {DiaForma[]} vazio quando não há treino
  */
-export function calcularSerieForma(estresseDiario, { ate } = {}) {
+export function calcularSerieForma(estresseDiario, { ate, diaFeito, diasPrevistos = [] } = {}) {
   const porDia = new Map();
   for (const { data, estresse } of estresseDiario ?? []) {
     if (Number.isFinite(estresse) && estresse > 0) porDia.set(data, (porDia.get(data) ?? 0) + estresse);
@@ -118,6 +122,7 @@ export function calcularSerieForma(estresseDiario, { ate } = {}) {
   if (porDia.size === 0) return [];
 
   const datas = [...porDia.keys()].sort();
+  const previstos = new Set(diasPrevistos);
   const inicio = numeroDoDia(datas[0]) - 1; // dia anterior à primeira atividade
   const fim = Math.max(numeroDoDia(ate ?? datas[datas.length - 1]), numeroDoDia(datas[datas.length - 1]));
 
@@ -133,6 +138,7 @@ export function calcularSerieForma(estresseDiario, { ate } = {}) {
       fitness += (estresse - fitness) * FATOR_FITNESS;
       fadiga += (estresse - fadiga) * FATOR_FADIGA;
     }
+    if ((data === diaFeito || previstos.has(data)) && estresse > 0) forma = fitness - fadiga;
     serie.push({ data, estresse, fitness, fadiga, forma, faixa: faixaDaForma(forma).id });
   }
   return serie;

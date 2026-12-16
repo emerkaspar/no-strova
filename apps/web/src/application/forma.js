@@ -21,7 +21,7 @@ export const PERIODO_PADRAO = '90';
 export function montarSerie(estresseDiario, hoje) {
   return calcularSerieForma(
     estresseDiario.map(({ data, estresse }) => ({ data, estresse })),
-    { ate: hoje },
+    { ate: hoje, diaFeito: hoje },
   );
 }
 

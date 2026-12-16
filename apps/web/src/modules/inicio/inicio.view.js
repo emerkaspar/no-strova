@@ -118,7 +118,7 @@ export function render(raiz, sessao) {
       h(
         'div',
         { class: 'inicio-coluna' },
-        blocoForma({ serie: serieHoje, carregou: c.dias, semHrss: c.dias && dados.dias.length > 0 && serieReal.length === 0, clima: dados.clima, climaMotivo: dados.climaMotivo, aoBuscarClima: buscarClima }),
+        blocoForma({ serie: serieHoje, amanha: serieComPlano.find((d) => d.data === somarDias(hoje, 1)) ?? null, carregou: c.dias, semHrss: c.dias && dados.dias.length > 0 && serieReal.length === 0, clima: dados.clima, climaMotivo: dados.climaMotivo, aoBuscarClima: buscarClima }),
         comDados
           ? blocoMinis({
               proximo: proximoDoPlano(),
